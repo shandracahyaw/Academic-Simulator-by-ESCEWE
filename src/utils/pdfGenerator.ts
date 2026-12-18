@@ -5,7 +5,11 @@ import {
   ReferenceConfig,
   StudentProfile,
 } from '../types/academic';
-import { EffectiveGradeItem, formatGpa } from './academicEngine';
+import {
+  EffectiveGradeItem,
+  formatGpa,
+  formatSemesterAcademicYear,
+} from './academicEngine';
 
 export const UT_LOGO_URL =
   '/assets/aistudio/Universitas_Terbuka__UT__Logo_-_Colored_-_1290x1024_-_zonalogo.com_52c72972.png';
@@ -296,7 +300,7 @@ export async function downloadKhsPdf(options: PdfDownloadOptions): Promise<void>
     afterHeaderY,
     profile,
     'Semester',
-    `Semester ${semester}`
+    formatSemesterAcademicYear(semester)
   );
 
   const sortedItems = [...items].sort(

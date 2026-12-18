@@ -23,6 +23,7 @@ import {
   computeCourseGrade,
   formatGpa,
   formatScore,
+  formatSemesterAcademicYear,
   LETTER_GRADE_ORDER,
 } from '../utils/academicEngine';
 import {
@@ -1232,7 +1233,7 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                       </span>{' '}
                       <strong className="text-[#0F3D8C] font-tabular">
                         {pdfPreviewMode === 'khs'
-                          ? `Semester ${selectedKhsSemester}`
+                          ? formatSemesterAcademicYear(selectedKhsSemester)
                           : `${formatGpa(officialCalculated.ipk)} (${
                               officialCalculated.totalSks
                             } SKS)`}

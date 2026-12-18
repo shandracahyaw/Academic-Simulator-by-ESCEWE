@@ -92,6 +92,13 @@ export function formatGpa(value: number): string {
   return Number.isFinite(value) ? value.toFixed(2) : '0.00';
 }
 
+export function formatSemesterAcademicYear(semester: number): string {
+  const safeSem = Math.max(1, Math.floor(semester));
+  const startYear = 2024 + Math.floor((safeSem - 1) / 2);
+  const endYear = startYear + 1;
+  return `${startYear}/${endYear} (${safeSem})`;
+}
+
 export function isValidScore(val: number | null | undefined): val is number {
   return typeof val === 'number' && Number.isFinite(val) && val >= 0 && val <= 100;
 }

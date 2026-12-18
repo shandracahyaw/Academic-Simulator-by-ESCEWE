@@ -17,6 +17,67 @@ export const UT_LOGO_URL =
 const SIPAS_PROGRAM_TEXT =
   'Program Sistem Paket Semester Non Tatap Muka (SIPAS NON-TTM)';
 
+type RgbTuple = [number, number, number];
+
+function getGradeBadgePalette(letter: string): {
+  fill: RgbTuple;
+  border: RgbTuple;
+  text: RgbTuple;
+} | null {
+  switch (letter) {
+    case 'A':
+      return {
+        fill: [209, 250, 229],
+        border: [110, 231, 183],
+        text: [6, 95, 70],
+      };
+    case 'A-':
+      return {
+        fill: [220, 252, 231],
+        border: [134, 239, 172],
+        text: [22, 101, 52],
+      };
+    case 'B':
+      return {
+        fill: [226, 236, 252],
+        border: [147, 184, 245],
+        text: [15, 61, 140],
+      };
+    case 'B-':
+      return {
+        fill: [224, 242, 254],
+        border: [125, 211, 252],
+        text: [7, 89, 133],
+      };
+    case 'C':
+      return {
+        fill: [255, 243, 191],
+        border: [234, 208, 98],
+        text: [122, 92, 0],
+      };
+    case 'C-':
+      return {
+        fill: [254, 243, 199],
+        border: [252, 211, 77],
+        text: [146, 64, 14],
+      };
+    case 'D':
+      return {
+        fill: [255, 237, 213],
+        border: [253, 186, 116],
+        text: [154, 52, 18],
+      };
+    case 'E':
+      return {
+        fill: [254, 226, 226],
+        border: [252, 165, 165],
+        text: [153, 27, 27],
+      };
+    default:
+      return null;
+  }
+}
+
 async function loadLogoDataUrl(): Promise<{
   dataUrl: string;
   width: number;
@@ -341,13 +402,44 @@ export async function downloadKhsPdf(options: PdfDownloadOptions): Promise<void>
           ],
     foot: [
       [
-        '',
-        '',
-        `Total Semester ${semester}  (IPS: ${formatGpa(ips)})`,
-        String(totalSks),
-        '',
-        '',
-        formatGpa(totalMutu),
+        {
+          content: `Total Semester ${semester}`,
+          colSpan: 3,
+          styles: {
+            halign: 'left',
+            fontSize: 9.5,
+            fontStyle: 'bold',
+          },
+        },
+        {
+          content: String(totalSks),
+          styles: {
+            halign: 'center',
+            fontSize: 10.5,
+            fontStyle: 'bold',
+            textColor: [15, 61, 140],
+          },
+        },
+        {
+          content: `IPS: ${formatGpa(ips)}`,
+          colSpan: 2,
+          styles: {
+            halign: 'center',
+            fontSize: 11,
+            fontStyle: 'bold',
+            fillColor: [255, 249, 219],
+            textColor: [15, 61, 140],
+          },
+        },
+        {
+          content: formatGpa(totalMutu),
+          styles: {
+            halign: 'right',
+            fontSize: 10.5,
+            fontStyle: 'bold',
+            textColor: [15, 61, 140],
+          },
+        },
       ],
     ],
     theme: 'grid',
@@ -369,6 +461,7 @@ export async function downloadKhsPdf(options: PdfDownloadOptions): Promise<void>
       fillColor: [238, 243, 250],
       textColor: [15, 61, 140],
       fontStyle: 'bold',
+      cellPadding: 3.2,
     },
     columnStyles: {
       0: { halign: 'center', cellWidth: 10 },
@@ -381,6 +474,41 @@ export async function downloadKhsPdf(options: PdfDownloadOptions): Promise<void>
     },
     alternateRowStyles: {
       fillColor: [250, 251, 253],
+    },
+    willDrawCell: (data) => {
+      if (data.section === 'body' && data.column.index === 4) {
+        const letter = String(data.cell.raw ?? '').trim();
+        if (getGradeBadgePalette(letter)) {
+          data.cell.text = [];
+        }
+      }
+    },
+    didDrawCell: (data) => {
+      if (data.section === 'body' && data.column.index === 4) {
+        const letter = String(data.cell.raw ?? '').trim();
+        const palette = getGradeBadgePalette(letter);
+        if (!palette) return;
+
+        const badgeW = 10.5;
+        const badgeH = Math.min(data.cell.height - 1.8, 5.4);
+        const badgeX = data.cell.x + (data.cell.width - badgeW) / 2;
+        const badgeY = data.cell.y + (data.cell.height - badgeH) / 2;
+
+        doc.setFillColor(...palette.fill);
+        doc.setDrawColor(...palette.border);
+        doc.setLineWidth(0.25);
+        doc.roundedRect(badgeX, badgeY, badgeW, badgeH, 1, 1, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.2);
+        doc.setTextColor(...palette.text);
+        doc.text(
+          letter,
+          data.cell.x + data.cell.width / 2,
+          data.cell.y + data.cell.height / 2,
+          { align: 'center', baseline: 'middle' }
+        );
+      }
     },
   });
 
@@ -446,14 +574,44 @@ export async function downloadTranskripPdf(
         : [['-', '-', '-', 'Belum ada data nilai lengkap.', '-', '-', '-', '-']],
     foot: [
       [
-        '',
-        '',
-        '',
-        `Total Kumulatif  (IPK: ${formatGpa(ipk)})`,
-        String(totalSks),
-        '',
-        '',
-        formatGpa(totalMutu),
+        {
+          content: 'Total Kumulatif',
+          colSpan: 4,
+          styles: {
+            halign: 'left',
+            fontSize: 9.5,
+            fontStyle: 'bold',
+          },
+        },
+        {
+          content: String(totalSks),
+          styles: {
+            halign: 'center',
+            fontSize: 10.5,
+            fontStyle: 'bold',
+            textColor: [15, 61, 140],
+          },
+        },
+        {
+          content: `IPK: ${formatGpa(ipk)}`,
+          colSpan: 2,
+          styles: {
+            halign: 'center',
+            fontSize: 11,
+            fontStyle: 'bold',
+            fillColor: [255, 249, 219],
+            textColor: [15, 61, 140],
+          },
+        },
+        {
+          content: formatGpa(totalMutu),
+          styles: {
+            halign: 'right',
+            fontSize: 10.5,
+            fontStyle: 'bold',
+            textColor: [15, 61, 140],
+          },
+        },
       ],
     ],
     theme: 'grid',
@@ -475,6 +633,7 @@ export async function downloadTranskripPdf(
       fillColor: [238, 243, 250],
       textColor: [15, 61, 140],
       fontStyle: 'bold',
+      cellPadding: 3.2,
     },
     columnStyles: {
       0: { halign: 'center', cellWidth: 10 },
@@ -482,12 +641,47 @@ export async function downloadTranskripPdf(
       2: { halign: 'left', cellWidth: 23 },
       3: { halign: 'left' },
       4: { halign: 'center', cellWidth: 12 },
-      5: { halign: 'center', cellWidth: 14, fontStyle: 'bold' },
+      5: { halign: 'center', cellWidth: 15, fontStyle: 'bold' },
       6: { halign: 'right', cellWidth: 15 },
       7: { halign: 'right', cellWidth: 17 },
     },
     alternateRowStyles: {
       fillColor: [250, 251, 253],
+    },
+    willDrawCell: (data) => {
+      if (data.section === 'body' && data.column.index === 5) {
+        const letter = String(data.cell.raw ?? '').trim();
+        if (getGradeBadgePalette(letter)) {
+          data.cell.text = [];
+        }
+      }
+    },
+    didDrawCell: (data) => {
+      if (data.section === 'body' && data.column.index === 5) {
+        const letter = String(data.cell.raw ?? '').trim();
+        const palette = getGradeBadgePalette(letter);
+        if (!palette) return;
+
+        const badgeW = 10;
+        const badgeH = Math.min(data.cell.height - 1.6, 5.2);
+        const badgeX = data.cell.x + (data.cell.width - badgeW) / 2;
+        const badgeY = data.cell.y + (data.cell.height - badgeH) / 2;
+
+        doc.setFillColor(...palette.fill);
+        doc.setDrawColor(...palette.border);
+        doc.setLineWidth(0.25);
+        doc.roundedRect(badgeX, badgeY, badgeW, badgeH, 1, 1, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(...palette.text);
+        doc.text(
+          letter,
+          data.cell.x + data.cell.width / 2,
+          data.cell.y + data.cell.height / 2,
+          { align: 'center', baseline: 'middle' }
+        );
+      }
     },
   });
 

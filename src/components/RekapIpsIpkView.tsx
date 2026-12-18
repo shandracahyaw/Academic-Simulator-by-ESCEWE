@@ -29,6 +29,7 @@ import {
 import {
   getDeltaTextClass,
   getLetterGradeBadgeClass,
+  getPaperLetterGradeBadgeClass,
 } from '../utils/gradeStyles';
 import {
   downloadKhsPdf,
@@ -1312,8 +1313,14 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                               <td className="py-1.5 px-2 border border-[#D6DAE2] text-center font-tabular">
                                 {item.record.sks}
                               </td>
-                              <td className="py-1.5 px-2 border border-[#D6DAE2] text-center font-ut-bold">
-                                {item.letter}
+                              <td className="py-1.5 px-2 border border-[#D6DAE2] text-center">
+                                <span
+                                  className={`inline-block min-w-[2.1rem] px-2 py-0.5 rounded-sm text-xs font-ut-bold ${getPaperLetterGradeBadgeClass(
+                                    item.letter
+                                  )}`}
+                                >
+                                  {item.letter}
+                                </span>
                               </td>
                               <td className="py-1.5 px-2 border border-[#D6DAE2] text-right font-data-mono">
                                 {formatGpa(item.point)}
@@ -1329,26 +1336,26 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                         <tr className="bg-[#EEF3FA] font-ut-bold text-[#0F3D8C]">
                           <td
                             colSpan={pdfPreviewMode === 'khs' ? 3 : 4}
-                            className="py-2 px-2 border border-[#D6DAE2]"
+                            className="py-2.5 px-2.5 border border-[#D6DAE2] text-xs sm:text-sm"
                           >
                             {pdfPreviewMode === 'khs'
-                              ? `Total Semester ${selectedKhsSemester} (IPS: ${formatGpa(
-                                  khsSummary?.ips ?? 0
-                                )})`
-                              : `Total Kumulatif (IPK: ${formatGpa(
-                                  officialCalculated.ipk
-                                )})`}
+                              ? `Total Semester ${selectedKhsSemester}`
+                              : 'Total Kumulatif'}
                           </td>
-                          <td className="py-2 px-2 border border-[#D6DAE2] text-center font-tabular">
+                          <td className="py-2.5 px-2 border border-[#D6DAE2] text-center font-tabular text-sm sm:text-base font-ut-bold">
                             {pdfPreviewMode === 'khs'
                               ? khsSummary?.totalSks ?? 0
                               : officialCalculated.totalSks}
                           </td>
                           <td
                             colSpan={2}
-                            className="py-2 px-2 border border-[#D6DAE2]"
-                          />
-                          <td className="py-2 px-2 border border-[#D6DAE2] text-right font-data-mono">
+                            className="py-2.5 px-2 border border-[#D6DAE2] text-center bg-[#FFF9DB] text-[#0F3D8C] font-data-mono text-sm sm:text-base font-ut-bold whitespace-nowrap"
+                          >
+                            {pdfPreviewMode === 'khs'
+                              ? `IPS: ${formatGpa(khsSummary?.ips ?? 0)}`
+                              : `IPK: ${formatGpa(officialCalculated.ipk)}`}
+                          </td>
+                          <td className="py-2.5 px-2.5 border border-[#D6DAE2] text-right font-data-mono text-sm sm:text-base font-ut-bold">
                             {formatGpa(
                               pdfPreviewMode === 'khs'
                                 ? khsSummary?.totalMutu ?? 0

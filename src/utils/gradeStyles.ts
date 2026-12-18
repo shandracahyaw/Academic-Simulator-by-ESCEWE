@@ -16,6 +16,31 @@ export function getLetterGradeBadgeClass(letter: LetterGrade | null): string {
   return 'bg-red-100 text-red-800 border border-red-300/80 dark:bg-red-950/70 dark:text-red-300 dark:border-red-800/70';
 }
 
+export function getPaperLetterGradeBadgeClass(
+  letter: LetterGrade | null
+): string {
+  switch (letter) {
+    case 'A':
+      return 'bg-emerald-100 text-emerald-800 border border-emerald-300';
+    case 'A-':
+      return 'bg-green-100 text-green-800 border border-green-300';
+    case 'B':
+      return 'bg-[#E2ECFC] text-[#0F3D8C] border border-[#93B8F5]';
+    case 'B-':
+      return 'bg-sky-100 text-sky-800 border border-sky-300';
+    case 'C':
+      return 'bg-[#FFF3BF] text-[#7A5C00] border border-[#EAD062]';
+    case 'C-':
+      return 'bg-amber-100 text-amber-800 border border-amber-300';
+    case 'D':
+      return 'bg-orange-100 text-orange-800 border border-orange-300';
+    case 'E':
+      return 'bg-red-100 text-red-800 border border-red-300';
+    default:
+      return 'bg-[#F3F4F6] text-[#6B7280] border border-[#D6DAE2]';
+  }
+}
+
 export function getDifficultyTextClass(diff: Difficulty): string {
   if (diff === 'easy') {
     return 'text-emerald-700 dark:text-emerald-400 font-ut-bold';

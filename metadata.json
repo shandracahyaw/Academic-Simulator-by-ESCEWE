@@ -1,0 +1,6 @@
+{
+  "name": "UT Academic Simulator",
+  "description": "Personal Academic Information & Analytics System for Universitas Terbuka students with automatic grade calculation, IPS/IPK tracking, LKAM records, and academic simulations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

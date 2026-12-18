@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Universitas Terbuka Official Brand Palette (Digital HEX Approximations) */
+  /* Primary: Pantone Reflex Blue C (C100 M80 Y0 K10) */
+  --ut-blue: #0F3D8C;
+  --ut-blue-hover: #0B2E6B;
+  --ut-blue-dark: #092557;
+  --ut-blue-tint: #EEF3FA;
+  --ut-blue-border: #C5D4EC;
+
+  /* Secondary: Pantone 109 C (C0 M10 Y100 K0) */
+  --ut-yellow: #FFD100;
+  --ut-yellow-hover: #E8BD00;
+  --ut-yellow-tint: #FFF9DB;
+  --ut-yellow-ink: #7A5C00;
+
+  /* Neutral & Buttercream Canvas */
+  --ut-grey: #E6E8EC;
+  --ut-canvas: #FDF8E4;
+  --ut-surface: #FFFFFF;
+  --ut-border: #D6DAE2;
+  --ut-text-primary: #111827;
+  --ut-text-secondary: #4B5565;
+  --ut-text-muted: #687385;
+
+  /* Typography Stack: Official Interstate primary with clean geometric sans fallback */
+  --font-ut-sans: 'Interstate', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-ut-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html.dark {
+  --ut-canvas: #000000;
+  --ut-surface: #0B0B0C;
+  --ut-border: #262629;
+  --ut-text-primary: #F3F4F6;
+  --ut-text-secondary: #D1D5DB;
+  --ut-text-muted: #9CA3AF;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-ut-sans);
+    background-color: var(--ut-canvas);
+    color: var(--ut-text-primary);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+}
+
+.font-ut-light {
+  font-family: var(--font-ut-sans);
+  font-weight: 300;
+}
+
+.font-ut-regular {
+  font-family: var(--font-ut-sans);
+  font-weight: 400;
+}
+
+.font-ut-bold {
+  font-family: var(--font-ut-sans);
+  font-weight: 700;
+}
+
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-data-mono {
+  font-family: var(--font-ut-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom clean scrollbar for horizontal mobile nav and wide tables */
+.clean-scroll::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.clean-scroll::-webkit-scrollbar-track {
+  background: #ECEEF2;
+}
+
+html.dark .clean-scroll::-webkit-scrollbar-track {
+  background: #141416;
+}
+
+.clean-scroll::-webkit-scrollbar-thumb {
+  background: #C4C9D4;
+  border-radius: 3px;
+}
+
+html.dark .clean-scroll::-webkit-scrollbar-thumb {
+  background: #333338;
+}
+
+.clean-scroll::-webkit-scrollbar-thumb:hover {
+  background: #9AA2B2;
+}

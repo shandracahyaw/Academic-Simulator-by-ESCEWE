@@ -329,8 +329,8 @@ export function computeAcademicSummary(
 
   effectiveItems.sort(
     (a, b) =>
-      a.record.code.localeCompare(b.record.code) ||
-      a.record.semester - b.record.semester
+      a.record.semester - b.record.semester ||
+      a.record.code.localeCompare(b.record.code)
   );
 
   const bySemester = new Map<number, EffectiveGradeItem[]>();

@@ -41,7 +41,7 @@ export function exportCoursesCsv(courses: Course[]): void {
     'Status',
   ];
   const sorted = [...courses].sort(
-    (a, b) => a.code.localeCompare(b.code) || a.semester - b.semester
+    (a, b) => a.semester - b.semester || a.code.localeCompare(b.code)
   );
   const rows = sorted.map((c) => [
     c.semester,
@@ -77,7 +77,7 @@ export function exportGradesCsv(
     'Total Mutu',
   ];
   const sorted = [...grades].sort(
-    (a, b) => a.code.localeCompare(b.code) || a.semester - b.semester
+    (a, b) => a.semester - b.semester || a.code.localeCompare(b.code)
   );
   const rows = sorted.map((g) => {
     const res = computeCourseGrade(

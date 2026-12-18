@@ -305,8 +305,8 @@ export async function downloadKhsPdf(options: PdfDownloadOptions): Promise<void>
 
   const sortedItems = [...items].sort(
     (a, b) =>
-      a.record.code.localeCompare(b.record.code) ||
-      a.record.semester - b.record.semester
+      a.record.semester - b.record.semester ||
+      a.record.code.localeCompare(b.record.code)
   );
 
   const tableRows = sortedItems.map((item, idx) => [
@@ -419,8 +419,8 @@ export async function downloadTranskripPdf(
 
   const sortedItems = [...items].sort(
     (a, b) =>
-      a.record.code.localeCompare(b.record.code) ||
-      a.record.semester - b.record.semester
+      a.record.semester - b.record.semester ||
+      a.record.code.localeCompare(b.record.code)
   );
 
   const tableRows = sortedItems.map((item, idx) => [

@@ -119,7 +119,7 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
           return res.isComplete;
         })
         .sort(
-          (a, b) => a.code.localeCompare(b.code) || a.semester - b.semester
+          (a, b) => a.semester - b.semester || a.code.localeCompare(b.code)
         ),
     [grades, refConfig]
   );

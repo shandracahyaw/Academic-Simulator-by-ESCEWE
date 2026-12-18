@@ -307,7 +307,7 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
         }
         return true;
       })
-      .sort((a, b) => a.code.localeCompare(b.code) || a.semester - b.semester);
+      .sort((a, b) => a.semester - b.semester || a.code.localeCompare(b.code));
   }, [grades, searchQuery, filterSemester]);
 
   const activeWeight =
@@ -391,11 +391,11 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
                   .slice()
                   .sort(
                     (a, b) =>
-                      a.code.localeCompare(b.code) || a.semester - b.semester
+                      a.semester - b.semester || a.code.localeCompare(b.code)
                   )
                   .map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.code} — {c.name} (Smt {c.semester}, {c.sks} SKS)
+                      Smt {c.semester} · {c.code} — {c.name} ({c.sks} SKS)
                     </option>
                   ))}
               </select>

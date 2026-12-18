@@ -68,7 +68,7 @@ export const DataMataKuliahView: React.FC<DataMataKuliahViewProps> = ({
   const [filterType, setFilterType] = useState<string>('all');
   const [filterDifficulty, setFilterDifficulty] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'code' | 'semester' | 'name' | 'sks'>(
-    'code'
+    'semester'
   );
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
@@ -431,18 +431,6 @@ export const DataMataKuliahView: React.FC<DataMataKuliahViewProps> = ({
             <span>Urutkan:</span>
             <button
               type="button"
-              onClick={() => toggleSort('code')}
-              className={`px-2 py-1 rounded text-xs cursor-pointer flex items-center gap-1 ${
-                sortBy === 'code'
-                  ? 'bg-[#EEF3FA] dark:bg-[#141A29] text-[#0F3D8C] dark:text-[#FFD100] font-ut-bold'
-                  : 'text-[#4B5565] dark:text-[#D1D5DB] hover:bg-[#F5F6F8] dark:hover:bg-[#141418]'
-              }`}
-            >
-              <span>Kode MK</span>
-              <ArrowUpDown className="w-3 h-3" />
-            </button>
-            <button
-              type="button"
               onClick={() => toggleSort('semester')}
               className={`px-2 py-1 rounded text-xs cursor-pointer flex items-center gap-1 ${
                 sortBy === 'semester'
@@ -451,6 +439,18 @@ export const DataMataKuliahView: React.FC<DataMataKuliahViewProps> = ({
               }`}
             >
               <span>Semester</span>
+              <ArrowUpDown className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleSort('code')}
+              className={`px-2 py-1 rounded text-xs cursor-pointer flex items-center gap-1 ${
+                sortBy === 'code'
+                  ? 'bg-[#EEF3FA] dark:bg-[#141A29] text-[#0F3D8C] dark:text-[#FFD100] font-ut-bold'
+                  : 'text-[#4B5565] dark:text-[#D1D5DB] hover:bg-[#F5F6F8] dark:hover:bg-[#141418]'
+              }`}
+            >
+              <span>Kode MK</span>
               <ArrowUpDown className="w-3 h-3" />
             </button>
             <button

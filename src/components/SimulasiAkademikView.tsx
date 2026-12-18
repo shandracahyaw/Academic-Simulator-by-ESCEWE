@@ -839,8 +839,8 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
                       .slice()
                       .sort(
                         (a, b) =>
-                          a.code.localeCompare(b.code) ||
-                          a.semester - b.semester
+                          a.semester - b.semester ||
+                          a.code.localeCompare(b.code)
                       )
                       .map((fc) => {
                         const res = computeCourseGrade(

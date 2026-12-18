@@ -6,6 +6,8 @@ import {
   FlaskConical,
   LayoutDashboard,
   LogOut,
+  Maximize2,
+  Minimize2,
   Moon,
   Scale,
   Settings,
@@ -49,6 +51,7 @@ import {
   DEFAULT_APP_SETTINGS,
 } from './utils/storageDb';
 import { AppTheme, applyTheme, getInitialTheme } from './utils/theme';
+import { useFullscreen } from './utils/useFullscreen';
 
 const NAV_TABS: { id: ActiveTab; label: string; icon: React.ReactNode }[] = [
   {
@@ -85,6 +88,7 @@ const NAV_TABS: { id: ActiveTab; label: string; icon: React.ReactNode }[] = [
 
 export default function App() {
   const [theme, setTheme] = useState<AppTheme>(() => getInitialTheme());
+  const { isFullscreen, toggleFullscreen } = useFullscreen();
   const [loading, setLoading] = useState(true);
   const [authRecord, setAuthRecord] = useState<LocalAuthRecord | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -395,8 +399,24 @@ export default function App() {
             </div>
           </div>
 
-          {/* Right: Theme Toggle + Profile/Backup + Logout */}
+          {/* Right: Fullscreen + Theme Toggle + Profile/Backup + Logout */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              aria-label={
+                isFullscreen ? 'Keluar dari Layar Penuh' : 'Mode Layar Penuh'
+              }
+              title={isFullscreen ? 'Keluar dari Layar Penuh' : 'Layar Penuh'}
+              className="p-2 bg-[#0B2E6B] dark:bg-[#111827] hover:bg-[#092557] dark:hover:bg-[#1F2937] text-white border border-blue-700/60 dark:border-[#262629] rounded-md transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-4 h-4 text-[#FFD100]" />
+              ) : (
+                <Maximize2 className="w-4 h-4 text-[#FFD100]" />
+              )}
+            </button>
+
             <button
               type="button"
               onClick={toggleTheme}

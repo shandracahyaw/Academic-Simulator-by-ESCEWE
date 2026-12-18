@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Lock, Moon, ShieldAlert, Sun, UserCheck } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  Lock,
+  Maximize2,
+  Minimize2,
+  Moon,
+  ShieldAlert,
+  Sun,
+  UserCheck,
+} from 'lucide-react';
 import { LocalAuthRecord, StudentProfile } from '../types/academic';
 import {
   createPasswordHash,
@@ -8,6 +18,7 @@ import {
 } from '../utils/cryptoAuth';
 import { UT_LOGO_URL } from '../utils/pdfGenerator';
 import { AppTheme } from '../utils/theme';
+import { useFullscreen } from '../utils/useFullscreen';
 
 interface AuthGateProps {
   existingAuth: LocalAuthRecord | null;
@@ -66,6 +77,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   onLoginSuccess,
 }) => {
   const isRegistered = Boolean(existingAuth);
+  const { isFullscreen, toggleFullscreen } = useFullscreen();
 
   // Registration state (shown ONLY when no account has ever been registered locally)
   const [nim, setNim] = useState('');
@@ -192,28 +204,44 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={
-              theme === 'amoled'
-                ? 'Beralih ke Tema Terang Buttercream'
-                : 'Beralih ke Tema Dark AMOLED'
-            }
-            className="px-3 py-2 text-xs font-ut-bold bg-[#0B2E6B] dark:bg-[#111827] hover:bg-[#092557] dark:hover:bg-[#1F2937] text-white border border-blue-700/60 dark:border-[#262629] rounded-md transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
-          >
-            {theme === 'amoled' ? (
-              <>
-                <Sun className="w-3.5 h-3.5 text-[#FFD100]" />
-                <span>Light</span>
-              </>
-            ) : (
-              <>
-                <Moon className="w-3.5 h-3.5 text-[#FFD100]" />
-                <span>AMOLED</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              aria-label={isFullscreen ? 'Keluar dari Layar Penuh' : 'Mode Layar Penuh'}
+              title={isFullscreen ? 'Keluar dari Layar Penuh' : 'Layar Penuh'}
+              className="p-2 bg-[#0B2E6B] dark:bg-[#111827] hover:bg-[#092557] dark:hover:bg-[#1F2937] text-white border border-blue-700/60 dark:border-[#262629] rounded-md transition-colors flex items-center justify-center cursor-pointer shrink-0"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-4 h-4 text-[#FFD100]" />
+              ) : (
+                <Maximize2 className="w-4 h-4 text-[#FFD100]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={
+                theme === 'amoled'
+                  ? 'Beralih ke Tema Terang Buttercream'
+                  : 'Beralih ke Tema Dark AMOLED'
+              }
+              className="px-3 py-2 text-xs font-ut-bold bg-[#0B2E6B] dark:bg-[#111827] hover:bg-[#092557] dark:hover:bg-[#1F2937] text-white border border-blue-700/60 dark:border-[#262629] rounded-md transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+            >
+              {theme === 'amoled' ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-[#FFD100]" />
+                  <span>Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-[#FFD100]" />
+                  <span>AMOLED</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </header>
 

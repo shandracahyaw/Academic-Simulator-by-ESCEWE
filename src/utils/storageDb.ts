@@ -143,7 +143,15 @@ export const dbApi = {
   },
   async getReferenceConfig(): Promise<ReferenceConfig> {
     const stored = await getMeta<ReferenceConfig>('referenceConfig');
-    return stored ?? DEFAULT_REFERENCE_CONFIG;
+    if (!stored) return DEFAULT_REFERENCE_CONFIG;
+    return {
+      ...DEFAULT_REFERENCE_CONFIG,
+      ...stored,
+      weightings: {
+        ...DEFAULT_REFERENCE_CONFIG.weightings,
+        ...(stored.weightings ?? {}),
+      },
+    };
   },
   async saveReferenceConfig(config: ReferenceConfig): Promise<void> {
     return setMeta('referenceConfig', config);
@@ -228,7 +236,14 @@ export const dbApi = {
       await this.saveStudentProfile(payload.studentProfile);
     }
     if (payload.referenceConfig) {
-      await this.saveReferenceConfig(payload.referenceConfig);
+      await this.saveReferenceConfig({
+        ...DEFAULT_REFERENCE_CONFIG,
+        ...payload.referenceConfig,
+        weightings: {
+          ...DEFAULT_REFERENCE_CONFIG.weightings,
+          ...(payload.referenceConfig.weightings ?? {}),
+        },
+      });
     }
     if (payload.appSettings) {
       await this.saveAppSettings(payload.appSettings);

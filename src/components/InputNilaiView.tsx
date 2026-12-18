@@ -18,13 +18,20 @@ import {
   ReferenceConfig,
 } from '../types/academic';
 import {
+  COURSE_TYPE_OPTIONS,
   computeCourseGrade,
+  DEFAULT_REFERENCE_CONFIG,
   formatGpa,
   formatScore,
   getCourseTypeLabel,
   getDifficultyLabel,
 } from '../utils/academicEngine';
 import { exportGradesCsv } from '../utils/csvExport';
+import {
+  getCourseTypeTextClass,
+  getDifficultyTextClass,
+  getLetterGradeBadgeClass,
+} from '../utils/gradeStyles';
 
 interface InputNilaiViewProps {
   courses: Course[];
@@ -160,6 +167,7 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
       sks: String(found.sks),
       type: found.type,
       difficulty: found.difficulty,
+      uas: found.type === 'no-uas' ? '' : prev.uas,
     }));
   };
 
@@ -213,6 +221,7 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
       return;
     }
 
+    const effectiveUasToSave = form.type === 'no-uas' ? null : parsedUas;
     const now = new Date().toISOString();
     if (editingId) {
       const next = grades.map((g) =>
@@ -227,7 +236,7 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
               type: form.type,
               difficulty: form.difficulty,
               tuton: parsedTuton,
-              uas: parsedUas,
+              uas: effectiveUasToSave,
               updatedAt: now,
             }
           : g
@@ -245,7 +254,7 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
         type: form.type,
         difficulty: form.difficulty,
         tuton: parsedTuton,
-        uas: parsedUas,
+        uas: effectiveUasToSave,
         createdAt: now,
         updatedAt: now,
       };
@@ -298,10 +307,12 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
         }
         return true;
       })
-      .sort((a, b) => a.semester - b.semester || a.code.localeCompare(b.code));
+      .sort((a, b) => a.code.localeCompare(b.code) || a.semester - b.semester);
   }, [grades, searchQuery, filterSemester]);
 
-  const activeWeight = refConfig.weightings[form.type];
+  const activeWeight =
+    refConfig.weightings[form.type] ??
+    DEFAULT_REFERENCE_CONFIG.weightings[form.type];
 
   return (
     <div className="space-y-6">
@@ -380,11 +391,11 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
                   .slice()
                   .sort(
                     (a, b) =>
-                      a.semester - b.semester || a.code.localeCompare(b.code)
+                      a.code.localeCompare(b.code) || a.semester - b.semester
                   )
                   .map((c) => (
                     <option key={c.id} value={c.id}>
-                      Smt {c.semester} · {c.code} — {c.name} ({c.sks} SKS)
+                      {c.code} — {c.name} (Smt {c.semester}, {c.sks} SKS)
                     </option>
                   ))}
               </select>
@@ -475,16 +486,21 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
               </label>
               <select
                 value={form.type}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const nextType = e.target.value as CourseType;
                   setForm((f) => ({
                     ...f,
-                    type: e.target.value as CourseType,
-                  }))
-                }
+                    type: nextType,
+                    uas: nextType === 'no-uas' ? '' : f.uas,
+                  }));
+                }}
                 className="w-full px-3 py-2 text-sm bg-white dark:bg-[#141417] text-[#111827] dark:text-[#F3F4F6] border border-[#D6DAE2] dark:border-[#2C2C32] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F3D8C]"
               >
-                <option value="non-practical">Non-Praktik</option>
-                <option value="practical">Praktik</option>
+                {COURSE_TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -530,17 +546,22 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
 
             <div>
               <label className="block text-xs font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF] mb-1">
-                Nilai UAS (0–100)
+                Nilai UAS {form.type === 'no-uas' ? '(Tanpa UAS)' : '(0–100)'}
               </label>
               <input
                 type="number"
                 step="0.01"
                 min="0"
                 max="100"
-                value={form.uas}
+                disabled={form.type === 'no-uas'}
+                value={form.type === 'no-uas' ? '' : form.uas}
                 onChange={(e) => setForm((f) => ({ ...f, uas: e.target.value }))}
-                placeholder="Contoh: 76.25"
-                className="w-full px-3 py-2 text-sm font-data-mono bg-white dark:bg-[#141417] text-[#111827] dark:text-[#F3F4F6] border-2 border-[#C5D4EC] dark:border-[#304878] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F3D8C] dark:focus:ring-[#FFD100]"
+                placeholder={
+                  form.type === 'no-uas'
+                    ? 'Tidak diperlukan (Tanpa UAS)'
+                    : 'Contoh: 76.25'
+                }
+                className="w-full px-3 py-2 text-sm font-data-mono bg-white dark:bg-[#141417] disabled:bg-[#F3F4F6] dark:disabled:bg-[#18181D] disabled:text-[#687385] disabled:cursor-not-allowed text-[#111827] dark:text-[#F3F4F6] border-2 border-[#C5D4EC] dark:border-[#304878] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F3D8C] dark:focus:ring-[#FFD100]"
               />
             </div>
           </div>
@@ -591,9 +612,9 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
                   Menunggu kelengkapan input
                 </p>
                 <p>
-                  Isi nilai Tuton dan UAS (0–100) untuk menghitung NA, Nilai
-                  Huruf, Bobot, dan Total Mutu secara otomatis. Data belum
-                  lengkap tidak dihitung ke dalam IPS/IPK.
+                  {form.type === 'no-uas'
+                    ? 'Isi nilai Tuton (0–100) untuk mata kuliah Tanpa UAS agar NA, Nilai Huruf, Bobot, dan Total Mutu dihitung otomatis.'
+                    : 'Isi nilai Tuton dan UAS (0–100) untuk menghitung NA, Nilai Huruf, Bobot, dan Total Mutu secara otomatis. Data belum lengkap tidak dihitung ke dalam IPS/IPK.'}
                 </p>
               </div>
             ) : (
@@ -680,24 +701,24 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
 
         <div className="overflow-x-auto clean-scroll">
           <table className="w-full text-sm text-left">
-            <thead className="bg-[#F5F6F8] dark:bg-[#141417] text-xs font-ut-bold text-[#374151] dark:text-[#D1D5DB] border-b border-[#D6DAE2] dark:border-[#242428]">
+            <thead className="bg-[#0F3D8C] dark:bg-[#0D1E40] text-xs font-ut-bold text-white border-b-2 border-[#FFD100]">
               <tr>
-                <th className="py-2.5 px-3 whitespace-nowrap">Smt</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Kode MK</th>
-                <th className="py-2.5 px-3">Nama Mata Kuliah</th>
-                <th className="py-2.5 px-3 text-center">SKS</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Jenis</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Kesulitan</th>
-                <th className="py-2.5 px-3 text-right">Tuton</th>
-                <th className="py-2.5 px-3 text-right">UAS</th>
-                <th className="py-2.5 px-3 text-right">NA</th>
-                <th className="py-2.5 px-3 text-center">Huruf</th>
-                <th className="py-2.5 px-3 text-right">Bobot</th>
-                <th className="py-2.5 px-3 text-right">Mutu</th>
-                <th className="py-2.5 px-3 text-right whitespace-nowrap">Aksi</th>
+                <th className="py-3 px-3 whitespace-nowrap">Smt</th>
+                <th className="py-3 px-3 whitespace-nowrap">Kode MK</th>
+                <th className="py-3 px-3">Nama Mata Kuliah</th>
+                <th className="py-3 px-3 text-center">SKS</th>
+                <th className="py-3 px-3 whitespace-nowrap">Jenis</th>
+                <th className="py-3 px-3 whitespace-nowrap">Kesulitan</th>
+                <th className="py-3 px-3 text-right">Tuton</th>
+                <th className="py-3 px-3 text-right">UAS</th>
+                <th className="py-3 px-3 text-right">NA</th>
+                <th className="py-3 px-3 text-center">Huruf</th>
+                <th className="py-3 px-3 text-right">Bobot</th>
+                <th className="py-3 px-3 text-right">Mutu</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
+            <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
               {filteredGrades.length === 0 ? (
                 <tr>
                   <td
@@ -720,40 +741,62 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
                   return (
                     <tr
                       key={g.id}
-                      className="hover:bg-[#F8FAFC] dark:hover:bg-[#141418]"
+                      className="odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116] hover:bg-[#EAF1FF] dark:hover:bg-[#152036] transition-colors"
                     >
-                      <td className="py-2.5 px-3 font-tabular font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
-                        {g.semester}
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <span className="inline-block px-2 py-0.5 rounded-sm bg-[#EEF3FA] dark:bg-[#13223E] text-xs font-tabular font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
+                          Smt {g.semester}
+                        </span>
                       </td>
-                      <td className="py-2.5 px-3 font-data-mono text-xs">
+                      <td className="py-2.5 px-3 font-data-mono text-xs font-ut-bold text-[#0F3D8C] dark:text-[#FFD100] whitespace-nowrap">
                         {g.code}
                       </td>
-                      <td className="py-2.5 px-3 min-w-[180px]">{g.name}</td>
-                      <td className="py-2.5 px-3 text-center font-tabular">
+                      <td className="py-2.5 px-3 min-w-[180px] text-[#111827] dark:text-[#F3F4F6]">
+                        {g.name}
+                      </td>
+                      <td className="py-2.5 px-3 text-center font-tabular font-ut-bold text-[#111827] dark:text-white">
                         {g.sks}
                       </td>
-                      <td className="py-2.5 px-3 text-xs text-[#4B5565] dark:text-[#D1D5DB] whitespace-nowrap">
+                      <td
+                        className={`py-2.5 px-3 text-xs whitespace-nowrap ${getCourseTypeTextClass(
+                          g.type
+                        )}`}
+                      >
                         {getCourseTypeLabel(g.type)}
                       </td>
-                      <td className="py-2.5 px-3 text-xs text-[#4B5565] dark:text-[#D1D5DB] whitespace-nowrap">
+                      <td
+                        className={`py-2.5 px-3 text-xs whitespace-nowrap ${getDifficultyTextClass(
+                          g.difficulty
+                        )}`}
+                      >
                         {getDifficultyLabel(g.difficulty)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-data-mono text-xs">
+                      <td className="py-2.5 px-3 text-right font-data-mono text-xs text-[#374151] dark:text-[#D1D5DB]">
                         {g.tuton !== null ? formatScore(g.tuton) : '-'}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-data-mono text-xs">
-                        {g.uas !== null ? formatScore(g.uas) : '-'}
+                      <td className="py-2.5 px-3 text-right font-data-mono text-xs text-[#374151] dark:text-[#D1D5DB]">
+                        {g.uas !== null
+                          ? formatScore(g.uas)
+                          : g.type === 'no-uas'
+                          ? '—'
+                          : '-'}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-data-mono text-xs">
+                      <td className="py-2.5 px-3 text-right font-data-mono text-xs font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
                         {res.na !== null ? formatScore(res.na) : 'Belum'}
                       </td>
-                      <td className="py-2.5 px-3 text-center font-ut-bold text-[#0F3D8C] dark:text-[#FFD100]">
-                        {res.letter ?? '-'}
+                      <td className="py-2.5 px-3 text-center">
+                        <span
+                          className={`inline-block min-w-[2.1rem] px-2 py-0.5 rounded-sm text-xs font-ut-bold ${getLetterGradeBadgeClass(
+                            res.letter
+                          )}`}
+                        >
+                          {res.letter ?? '-'}
+                        </span>
                       </td>
-                      <td className="py-2.5 px-3 text-right font-data-mono text-xs">
+                      <td className="py-2.5 px-3 text-right font-data-mono text-xs text-[#374151] dark:text-[#D1D5DB]">
                         {res.point !== null ? formatGpa(res.point) : '-'}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-data-mono text-xs font-ut-bold">
+                      <td className="py-2.5 px-3 text-right font-data-mono text-xs font-ut-bold bg-[#FFFDF2] dark:bg-[#191506] text-[#7A5C00] dark:text-[#FFD100]">
                         {res.mutu !== null ? formatGpa(res.mutu) : '-'}
                       </td>
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
@@ -780,7 +823,7 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
                               type="button"
                               title="Tinjau Rincian Perhitungan"
                               onClick={() => setReviewRecord(g)}
-                              className="p-1.5 text-[#0F3D8C] dark:text-[#7EB0FF] hover:bg-[#EEF3FA] dark:hover:bg-[#141A29] rounded cursor-pointer"
+                              className="p-1.5 text-[#0F3D8C] dark:text-[#7EB0FF] hover:bg-[#DCE7FA] dark:hover:bg-[#192847] rounded cursor-pointer"
                             >
                               <Eye className="w-4 h-4" />
                             </button>
@@ -788,7 +831,7 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
                               type="button"
                               title="Edit Nilai"
                               onClick={() => handleEditRow(g)}
-                              className="p-1.5 text-[#4B5565] dark:text-[#D1D5DB] hover:text-[#0F3D8C] dark:hover:text-[#FFD100] hover:bg-[#F5F6F8] dark:hover:bg-[#1A1A20] rounded cursor-pointer"
+                              className="p-1.5 text-[#4B5565] dark:text-[#D1D5DB] hover:text-[#0F3D8C] dark:hover:text-[#FFD100] hover:bg-[#E6ECF8] dark:hover:bg-[#1A202E] rounded cursor-pointer"
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
@@ -808,6 +851,38 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
                 })
               )}
             </tbody>
+            {filteredGrades.length > 0 && (
+              <tfoot className="bg-[#EEF3FA] dark:bg-[#101829] border-t-2 border-[#C5D4EC] dark:border-[#253B63] text-xs font-ut-bold">
+                <tr>
+                  <td
+                    colSpan={3}
+                    className="py-2.5 px-3 text-[#0F3D8C] dark:text-[#7EB0FF]"
+                  >
+                    Total ({filteredGrades.length} Mata Kuliah)
+                  </td>
+                  <td className="py-2.5 px-3 text-center font-tabular text-[#0F3D8C] dark:text-[#FFD100]">
+                    {filteredGrades.reduce((sum, g) => sum + g.sks, 0)}
+                  </td>
+                  <td colSpan={7} />
+                  <td className="py-2.5 px-3 text-right font-data-mono text-[#7A5C00] dark:text-[#FFD100]">
+                    {formatGpa(
+                      filteredGrades.reduce((sum, g) => {
+                        const r = computeCourseGrade(
+                          g.tuton,
+                          g.uas,
+                          g.sks,
+                          g.type,
+                          g.difficulty,
+                          refConfig
+                        );
+                        return sum + (r.mutu ?? 0);
+                      }, 0)
+                    )}
+                  </td>
+                  <td />
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       </section>
@@ -854,7 +929,9 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
                   reviewRecord.difficulty,
                   refConfig
                 );
-                const w = refConfig.weightings[reviewRecord.type];
+                const w =
+                  refConfig.weightings[reviewRecord.type] ??
+                  DEFAULT_REFERENCE_CONFIG.weightings[reviewRecord.type];
                 if (!res.isComplete) {
                   return (
                     <p className="p-3 bg-[#F5F6F8] dark:bg-[#141417] rounded text-xs text-[#4B5565] dark:text-[#D1D5DB]">
@@ -878,7 +955,9 @@ export const InputNilaiView: React.FC<InputNilaiViewProps> = ({
                     </div>
                     <div className="flex justify-between">
                       <span className="text-[#5A6577] dark:text-[#9CA3AF]">
-                        Kontribusi UAS ({w.uasWeight}% × {reviewRecord.uas})
+                        {reviewRecord.type === 'no-uas'
+                          ? `Kontribusi UAS (${w.uasWeight}% · Tanpa UAS)`
+                          : `Kontribusi UAS (${w.uasWeight}% × ${reviewRecord.uas})`}
                       </span>
                       <span className="font-data-mono">
                         {formatScore(

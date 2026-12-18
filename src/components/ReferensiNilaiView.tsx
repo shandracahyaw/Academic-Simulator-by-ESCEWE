@@ -1,14 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, RotateCcw, Save } from 'lucide-react';
 import {
+  CourseType,
   Difficulty,
   LetterGrade,
   ReferenceConfig,
 } from '../types/academic';
 import {
+  COURSE_TYPE_OPTIONS,
   DEFAULT_REFERENCE_CONFIG,
   runGradeBoundaryTests,
 } from '../utils/academicEngine';
+import {
+  getCourseTypeTextClass,
+  getLetterGradeBadgeClass,
+} from '../utils/gradeStyles';
 
 interface ReferensiNilaiViewProps {
   refConfig: ReferenceConfig;
@@ -19,9 +25,16 @@ export const ReferensiNilaiView: React.FC<ReferensiNilaiViewProps> = ({
   refConfig,
   onSaveConfig,
 }) => {
-  const [draft, setDraft] = useState<ReferenceConfig>(() =>
-    JSON.parse(JSON.stringify(refConfig))
-  );
+  const [draft, setDraft] = useState<ReferenceConfig>(() => {
+    const cloned = JSON.parse(JSON.stringify(refConfig)) as ReferenceConfig;
+    return {
+      ...cloned,
+      weightings: {
+        ...DEFAULT_REFERENCE_CONFIG.weightings,
+        ...cloned.weightings,
+      },
+    };
+  });
   const [savedNotice, setSavedNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -58,7 +71,7 @@ export const ReferensiNilaiView: React.FC<ReferensiNilaiViewProps> = ({
   };
 
   const handleWeightChange = (
-    type: 'non-practical' | 'practical',
+    type: CourseType,
     field: 'tutonWeight' | 'uasWeight',
     val: string
   ) => {
@@ -81,18 +94,17 @@ export const ReferensiNilaiView: React.FC<ReferensiNilaiViewProps> = ({
     setErrorMsg('');
     setSavedNotice('');
 
-    const npSum =
-      draft.weightings['non-practical'].tutonWeight +
-      draft.weightings['non-practical'].uasWeight;
-    const prSum =
-      draft.weightings.practical.tutonWeight +
-      draft.weightings.practical.uasWeight;
-
-    if (Math.abs(npSum - 100) > 0.01 || Math.abs(prSum - 100) > 0.01) {
-      setErrorMsg(
-        'Jumlah bobot Tuton + UAS harus tepat 100% untuk setiap jenis mata kuliah.'
-      );
-      return;
+    for (const opt of COURSE_TYPE_OPTIONS) {
+      const w =
+        draft.weightings[opt.value] ??
+        DEFAULT_REFERENCE_CONFIG.weightings[opt.value];
+      const sum = w.tutonWeight + w.uasWeight;
+      if (Math.abs(sum - 100) > 0.01) {
+        setErrorMsg(
+          `Jumlah bobot Tuton + UAS untuk ${opt.label} harus tepat 100%.`
+        );
+        return;
+      }
     }
 
     const diffs: Difficulty[] = ['easy', 'medium', 'hard'];
@@ -193,26 +205,35 @@ export const ReferensiNilaiView: React.FC<ReferensiNilaiViewProps> = ({
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* A. Grade Point Conversion */}
         <div className="bg-white dark:bg-[#0B0B0C] border border-[#D6DAE2] dark:border-[#242428] rounded-lg overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#E6E8EC] dark:border-[#242428] bg-[#F5F6F8] dark:bg-[#141417]">
-            <h3 className="font-ut-bold text-sm text-[#0F3D8C] dark:text-[#7EB0FF]">
+          <div className="px-5 py-3.5 border-b-2 border-[#FFD100] bg-[#0F3D8C] dark:bg-[#0D1E40] text-white">
+            <h3 className="font-ut-bold text-sm">
               A. Konversi Nilai Huruf ke Bobot Mutu (Grade Point)
             </h3>
           </div>
-          <div className="p-4">
+          <div className="p-0 overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-[#D6DAE2] dark:border-[#242428] text-xs font-ut-bold text-[#4B5565] dark:text-[#D1D5DB]">
+              <thead className="bg-[#EEF3FA] dark:bg-[#131D33] border-b border-[#D6DAE2] dark:border-[#242428] text-xs font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
                 <tr>
-                  <th className="py-2 px-3 text-left">Nilai Huruf</th>
-                  <th className="py-2 px-3 text-right">Bobot Mutu (Skala 4.00)</th>
+                  <th className="py-2.5 px-5 text-left">Nilai Huruf</th>
+                  <th className="py-2.5 px-5 text-right">Bobot Mutu (Skala 4.00)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
+              <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
                 {draft.gradePoints.map((gp) => (
-                  <tr key={gp.letter}>
-                    <td className="py-2 px-3 font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
-                      {gp.letter}
+                  <tr
+                    key={gp.letter}
+                    className="odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116] hover:bg-[#EAF1FF] dark:hover:bg-[#152036] transition-colors"
+                  >
+                    <td className="py-2 px-5">
+                      <span
+                        className={`inline-block min-w-[2.1rem] text-center px-2 py-0.5 rounded-sm text-xs font-ut-bold ${getLetterGradeBadgeClass(
+                          gp.letter
+                        )}`}
+                      >
+                        {gp.letter}
+                      </span>
                     </td>
-                    <td className="py-2 px-3 text-right">
+                    <td className="py-2 px-5 text-right">
                       <input
                         type="number"
                         step="0.1"
@@ -236,99 +257,74 @@ export const ReferensiNilaiView: React.FC<ReferensiNilaiViewProps> = ({
         {/* C. Final Grade Weighting & Explanation */}
         <div className="space-y-6">
           <div className="bg-white dark:bg-[#0B0B0C] border border-[#D6DAE2] dark:border-[#242428] rounded-lg overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#E6E8EC] dark:border-[#242428] bg-[#F5F6F8] dark:bg-[#141417]">
-              <h3 className="font-ut-bold text-sm text-[#0F3D8C] dark:text-[#7EB0FF]">
+            <div className="px-5 py-3.5 border-b-2 border-[#FFD100] bg-[#0F3D8C] dark:bg-[#0D1E40] text-white">
+              <h3 className="font-ut-bold text-sm">
                 C. Pembobotan Nilai Akhir (Tuton &amp; UAS)
               </h3>
             </div>
-            <div className="p-4">
+            <div className="p-0 overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="border-b border-[#D6DAE2] dark:border-[#242428] text-xs font-ut-bold text-[#4B5565] dark:text-[#D1D5DB]">
+                <thead className="bg-[#EEF3FA] dark:bg-[#131D33] border-b border-[#D6DAE2] dark:border-[#242428] text-xs font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
                   <tr>
-                    <th className="py-2 px-3 text-left">Jenis Mata Kuliah</th>
-                    <th className="py-2 px-3 text-right">Bobot Tuton (%)</th>
-                    <th className="py-2 px-3 text-right">Bobot UAS (%)</th>
+                    <th className="py-2.5 px-5 text-left">Jenis Mata Kuliah</th>
+                    <th className="py-2.5 px-4 text-right">Bobot Tuton (%)</th>
+                    <th className="py-2.5 px-5 text-right">Bobot UAS (%)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
-                  <tr>
-                    <td className="py-2.5 px-3 font-ut-bold text-[#111827] dark:text-[#F3F4F6]">
-                      Non-Praktik
-                    </td>
-                    <td className="py-2.5 px-3 text-right">
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        aria-label="Bobot Tuton Non-Praktik"
-                        value={draft.weightings['non-practical'].tutonWeight}
-                        onChange={(e) =>
-                          handleWeightChange(
-                            'non-practical',
-                            'tutonWeight',
-                            e.target.value
-                          )
-                        }
-                        className="w-20 px-2.5 py-1 text-right font-data-mono text-sm border border-[#D6DAE2] dark:border-[#2C2C32] bg-white dark:bg-[#141417] text-[#111827] dark:text-[#F3F4F6] rounded focus:outline-none focus:ring-2 focus:ring-[#0F3D8C] dark:focus:ring-[#FFD100]"
-                      />
-                    </td>
-                    <td className="py-2.5 px-3 text-right">
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        aria-label="Bobot UAS Non-Praktik"
-                        value={draft.weightings['non-practical'].uasWeight}
-                        onChange={(e) =>
-                          handleWeightChange(
-                            'non-practical',
-                            'uasWeight',
-                            e.target.value
-                          )
-                        }
-                        className="w-20 px-2.5 py-1 text-right font-data-mono text-sm border border-[#D6DAE2] dark:border-[#2C2C32] bg-white dark:bg-[#141417] text-[#111827] dark:text-[#F3F4F6] rounded focus:outline-none focus:ring-2 focus:ring-[#0F3D8C] dark:focus:ring-[#FFD100]"
-                      />
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 px-3 font-ut-bold text-[#111827] dark:text-[#F3F4F6]">
-                      Praktik
-                    </td>
-                    <td className="py-2.5 px-3 text-right">
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        aria-label="Bobot Tuton Praktik"
-                        value={draft.weightings.practical.tutonWeight}
-                        onChange={(e) =>
-                          handleWeightChange(
-                            'practical',
-                            'tutonWeight',
-                            e.target.value
-                          )
-                        }
-                        className="w-20 px-2.5 py-1 text-right font-data-mono text-sm border border-[#D6DAE2] dark:border-[#2C2C32] bg-white dark:bg-[#141417] text-[#111827] dark:text-[#F3F4F6] rounded focus:outline-none focus:ring-2 focus:ring-[#0F3D8C] dark:focus:ring-[#FFD100]"
-                      />
-                    </td>
-                    <td className="py-2.5 px-3 text-right">
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        aria-label="Bobot UAS Praktik"
-                        value={draft.weightings.practical.uasWeight}
-                        onChange={(e) =>
-                          handleWeightChange(
-                            'practical',
-                            'uasWeight',
-                            e.target.value
-                          )
-                        }
-                        className="w-20 px-2.5 py-1 text-right font-data-mono text-sm border border-[#D6DAE2] dark:border-[#2C2C32] bg-white dark:bg-[#141417] text-[#111827] dark:text-[#F3F4F6] rounded focus:outline-none focus:ring-2 focus:ring-[#0F3D8C] dark:focus:ring-[#FFD100]"
-                      />
-                    </td>
-                  </tr>
+                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
+                  {COURSE_TYPE_OPTIONS.map((opt) => {
+                    const weight =
+                      draft.weightings[opt.value] ??
+                      DEFAULT_REFERENCE_CONFIG.weightings[opt.value];
+                    return (
+                      <tr
+                        key={opt.value}
+                        className="odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116] hover:bg-[#EAF1FF] dark:hover:bg-[#152036] transition-colors"
+                      >
+                        <td
+                          className={`py-3 px-5 font-ut-bold ${getCourseTypeTextClass(
+                            opt.value
+                          )}`}
+                        >
+                          {opt.label}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            aria-label={`Bobot Tuton ${opt.label}`}
+                            value={weight.tutonWeight}
+                            onChange={(e) =>
+                              handleWeightChange(
+                                opt.value,
+                                'tutonWeight',
+                                e.target.value
+                              )
+                            }
+                            className="w-20 px-2.5 py-1 text-right font-data-mono text-sm border border-[#D6DAE2] dark:border-[#2C2C32] bg-white dark:bg-[#141417] text-[#111827] dark:text-[#F3F4F6] rounded focus:outline-none focus:ring-2 focus:ring-[#0F3D8C] dark:focus:ring-[#FFD100]"
+                          />
+                        </td>
+                        <td className="py-3 px-5 text-right">
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            aria-label={`Bobot UAS ${opt.label}`}
+                            value={weight.uasWeight}
+                            onChange={(e) =>
+                              handleWeightChange(
+                                opt.value,
+                                'uasWeight',
+                                e.target.value
+                              )
+                            }
+                            className="w-20 px-2.5 py-1 text-right font-data-mono text-sm border border-[#D6DAE2] dark:border-[#2C2C32] bg-white dark:bg-[#141417] text-[#111827] dark:text-[#F3F4F6] rounded focus:outline-none focus:ring-2 focus:ring-[#0F3D8C] dark:focus:ring-[#FFD100]"
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -396,29 +392,46 @@ export const ReferensiNilaiView: React.FC<ReferensiNilaiViewProps> = ({
               key={diff.key}
               className="bg-white dark:bg-[#0B0B0C] border border-[#D6DAE2] dark:border-[#242428] rounded-lg overflow-hidden"
             >
-              <div className="px-4 py-3.5 border-b border-[#E6E8EC] dark:border-[#242428] bg-[#EEF3FA] dark:bg-[#11192A]">
-                <h3 className="font-ut-bold text-sm text-[#0F3D8C] dark:text-[#7EB0FF]">
+              <div
+                className={`px-4 py-3.5 border-b-2 ${
+                  diff.key === 'easy'
+                    ? 'bg-emerald-700 dark:bg-emerald-950 border-emerald-300 dark:border-emerald-700 text-white'
+                    : diff.key === 'medium'
+                    ? 'bg-[#0F3D8C] dark:bg-[#0D1E40] border-[#FFD100] text-white'
+                    : 'bg-rose-800 dark:bg-rose-950 border-rose-300 dark:border-rose-700 text-white'
+                }`}
+              >
+                <h3 className="font-ut-bold text-sm">
                   B. Kesulitan: {diff.title}
                 </h3>
-                <p className="text-xs font-ut-light text-[#4B5565] dark:text-[#9CA3AF] mt-0.5">
+                <p className="text-xs font-ut-light opacity-90 mt-0.5">
                   {diff.subtitle}
                 </p>
               </div>
-              <div className="p-4">
+              <div className="p-0 overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="border-b border-[#D6DAE2] dark:border-[#242428] text-xs font-ut-bold text-[#4B5565] dark:text-[#D1D5DB]">
+                  <thead className="bg-[#F5F6F8] dark:bg-[#141417] border-b border-[#D6DAE2] dark:border-[#242428] text-xs font-ut-bold text-[#4B5565] dark:text-[#D1D5DB]">
                     <tr>
-                      <th className="py-1.5 px-2 text-left">Huruf</th>
-                      <th className="py-1.5 px-2 text-right">Skor Minimum</th>
+                      <th className="py-2 px-4 text-left">Huruf</th>
+                      <th className="py-2 px-4 text-right">Skor Minimum</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
+                  <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
                     {rules.map((rule) => (
-                      <tr key={rule.letter}>
-                        <td className="py-1.5 px-2 font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
-                          {rule.letter}
+                      <tr
+                        key={rule.letter}
+                        className="odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116] hover:bg-[#EAF1FF] dark:hover:bg-[#152036]"
+                      >
+                        <td className="py-1.5 px-4">
+                          <span
+                            className={`inline-block min-w-[2.1rem] text-center px-2 py-0.5 rounded-sm text-xs font-ut-bold ${getLetterGradeBadgeClass(
+                              rule.letter
+                            )}`}
+                          >
+                            {rule.letter}
+                          </span>
                         </td>
-                        <td className="py-1.5 px-2 text-right">
+                        <td className="py-1.5 px-4 text-right">
                           {rule.letter === 'E' ? (
                             <span className="text-xs font-data-mono text-[#687385] dark:text-[#9CA3AF]">
                               &lt; {dRule ? dRule.minScore : 30}

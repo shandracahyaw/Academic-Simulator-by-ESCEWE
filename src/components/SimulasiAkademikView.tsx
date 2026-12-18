@@ -21,6 +21,7 @@ import {
   SimulationScenario,
 } from '../types/academic';
 import {
+  COURSE_TYPE_OPTIONS,
   calculateMinRequiredUas,
   calculateTargetGpaPlan,
   computeAcademicSummary,
@@ -31,6 +32,12 @@ import {
   getDifficultyLabel,
   LETTER_GRADE_ORDER,
 } from '../utils/academicEngine';
+import {
+  getCourseTypeTextClass,
+  getDeltaTextClass,
+  getDifficultyTextClass,
+  getLetterGradeBadgeClass,
+} from '../utils/gradeStyles';
 
 interface SimulasiAkademikViewProps {
   grades: GradeRecord[];
@@ -257,7 +264,11 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
     if (!activeScenario) return;
     const sksVal = parseFloat(fcSks);
     const tutonVal = parseFloat(fcTuton.replace(',', '.'));
-    const uasVal = parseFloat(fcUas.replace(',', '.'));
+    const requiresUas = fcType !== 'no-uas';
+    const uasVal =
+      !requiresUas && fcUas.trim() === ''
+        ? null
+        : parseFloat(fcUas.replace(',', '.'));
     if (
       !fcCode.trim() ||
       !fcName.trim() ||
@@ -266,9 +277,11 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
       !Number.isFinite(tutonVal) ||
       tutonVal < 0 ||
       tutonVal > 100 ||
-      !Number.isFinite(uasVal) ||
-      uasVal < 0 ||
-      uasVal > 100
+      (requiresUas &&
+        (uasVal === null ||
+          !Number.isFinite(uasVal) ||
+          uasVal < 0 ||
+          uasVal > 100))
     ) {
       return;
     }
@@ -282,7 +295,7 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
       type: fcType,
       difficulty: fcDifficulty,
       tuton: tutonVal,
-      uas: uasVal,
+      uas: requiresUas ? uasVal : null,
     };
 
     await updateActiveScenario((s) => ({
@@ -694,8 +707,11 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
                   onChange={(e) => setFcType(e.target.value as CourseType)}
                   className="w-full px-3 py-2 text-sm bg-white dark:bg-[#141417] text-[#111827] dark:text-[#F3F4F6] border border-[#D6DAE2] dark:border-[#2C2C32] rounded-md"
                 >
-                  <option value="non-practical">Non-Praktik</option>
-                  <option value="practical">Praktik</option>
+                  {COURSE_TYPE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -734,17 +750,19 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF] mb-1">
-                    UAS
+                    {fcType === 'no-uas' ? 'UAS (Tanpa UAS)' : 'UAS'}
                   </label>
                   <input
                     type="number"
                     min="0"
                     max="100"
                     step="0.01"
-                    value={fcUas}
+                    disabled={fcType === 'no-uas'}
+                    value={fcType === 'no-uas' ? '' : fcUas}
                     onChange={(e) => setFcUas(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm font-data-mono bg-white dark:bg-[#141417] text-[#111827] dark:text-[#F3F4F6] border border-[#D6DAE2] dark:border-[#2C2C32] rounded-md"
-                    required
+                    placeholder={fcType === 'no-uas' ? '—' : '75'}
+                    className="w-full px-2.5 py-2 text-sm font-data-mono bg-white dark:bg-[#141417] disabled:bg-[#F3F4F6] dark:disabled:bg-[#18181D] disabled:text-[#687385] disabled:cursor-not-allowed text-[#111827] dark:text-[#F3F4F6] border border-[#D6DAE2] dark:border-[#2C2C32] rounded-md"
+                    required={fcType !== 'no-uas'}
                   />
                 </div>
               </div>
@@ -791,22 +809,22 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
             </div>
             <div className="overflow-x-auto clean-scroll">
               <table className="w-full text-sm text-left">
-                <thead className="bg-[#F5F6F8] dark:bg-[#141417] text-xs font-ut-bold text-[#374151] dark:text-[#D1D5DB] border-b border-[#D6DAE2] dark:border-[#242428]">
+                <thead className="bg-[#0F3D8C] dark:bg-[#0D1E40] text-xs font-ut-bold text-white border-b-2 border-[#FFD100]">
                   <tr>
-                    <th className="py-2.5 px-3">Smt</th>
-                    <th className="py-2.5 px-3">Kode</th>
-                    <th className="py-2.5 px-3">Nama MK</th>
-                    <th className="py-2.5 px-3 text-center">SKS</th>
-                    <th className="py-2.5 px-3">Jenis / Kesulitan</th>
-                    <th className="py-2.5 px-3 text-right">Tuton</th>
-                    <th className="py-2.5 px-3 text-right">UAS</th>
-                    <th className="py-2.5 px-3 text-right">NA</th>
-                    <th className="py-2.5 px-3 text-center">Huruf</th>
-                    <th className="py-2.5 px-3 text-right">Mutu</th>
-                    <th className="py-2.5 px-3 text-right">Aksi</th>
+                    <th className="py-3 px-3">Smt</th>
+                    <th className="py-3 px-3">Kode</th>
+                    <th className="py-3 px-3">Nama MK</th>
+                    <th className="py-3 px-3 text-center">SKS</th>
+                    <th className="py-3 px-3">Jenis / Kesulitan</th>
+                    <th className="py-3 px-3 text-right">Tuton</th>
+                    <th className="py-3 px-3 text-right">UAS</th>
+                    <th className="py-3 px-3 text-right">NA</th>
+                    <th className="py-3 px-3 text-center">Huruf</th>
+                    <th className="py-3 px-3 text-right">Mutu</th>
+                    <th className="py-3 px-3 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
+                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
                   {activeScenario.futureCourses.length === 0 ? (
                     <tr>
                       <td
@@ -819,7 +837,11 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
                   ) : (
                     activeScenario.futureCourses
                       .slice()
-                      .sort((a, b) => a.semester - b.semester)
+                      .sort(
+                        (a, b) =>
+                          a.code.localeCompare(b.code) ||
+                          a.semester - b.semester
+                      )
                       .map((fc) => {
                         const res = computeCourseGrade(
                           fc.tuton,
@@ -832,21 +854,34 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
                         return (
                           <tr
                             key={fc.id}
-                            className="hover:bg-[#F8FAFC] dark:hover:bg-[#141418]"
+                            className="odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116] hover:bg-[#EAF1FF] dark:hover:bg-[#152036] transition-colors"
                           >
-                            <td className="py-2.5 px-3 font-tabular font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
-                              {fc.semester}
+                            <td className="py-2.5 px-3 whitespace-nowrap">
+                              <span className="inline-block px-2 py-0.5 rounded-sm bg-[#EEF3FA] dark:bg-[#13223E] text-xs font-tabular font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
+                                Smt {fc.semester}
+                              </span>
                             </td>
-                            <td className="py-2.5 px-3 font-data-mono text-xs">
+                            <td className="py-2.5 px-3 font-data-mono text-xs font-ut-bold text-[#0F3D8C] dark:text-[#FFD100]">
                               {fc.code}
                             </td>
-                            <td className="py-2.5 px-3">{fc.name}</td>
-                            <td className="py-2.5 px-3 text-center font-tabular">
+                            <td className="py-2.5 px-3 text-[#111827] dark:text-white">
+                              {fc.name}
+                            </td>
+                            <td className="py-2.5 px-3 text-center font-tabular font-ut-bold">
                               {fc.sks}
                             </td>
-                            <td className="py-2.5 px-3 text-xs text-[#4B5565] dark:text-[#D1D5DB]">
-                              {getCourseTypeLabel(fc.type)} ·{' '}
-                              {getDifficultyLabel(fc.difficulty)}
+                            <td className="py-2.5 px-3 text-xs whitespace-nowrap">
+                              <span className={getCourseTypeTextClass(fc.type)}>
+                                {getCourseTypeLabel(fc.type)}
+                              </span>{' '}
+                              <span className="text-[#9CA3AF]">·</span>{' '}
+                              <span
+                                className={getDifficultyTextClass(
+                                  fc.difficulty
+                                )}
+                              >
+                                {getDifficultyLabel(fc.difficulty)}
+                              </span>
                             </td>
                             <td className="py-2.5 px-3 text-right font-data-mono text-xs">
                               {fc.tuton ?? '-'}
@@ -854,13 +889,19 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
                             <td className="py-2.5 px-3 text-right font-data-mono text-xs">
                               {fc.uas ?? '-'}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-data-mono text-xs">
+                            <td className="py-2.5 px-3 text-right font-data-mono text-xs font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
                               {res.na !== null ? formatScore(res.na) : '-'}
                             </td>
-                            <td className="py-2.5 px-3 text-center font-ut-bold text-[#0F3D8C] dark:text-[#FFD100]">
-                              {res.letter ?? '-'}
+                            <td className="py-2.5 px-3 text-center">
+                              <span
+                                className={`inline-block min-w-[2.1rem] px-2 py-0.5 rounded-sm text-xs font-ut-bold ${getLetterGradeBadgeClass(
+                                  res.letter
+                                )}`}
+                              >
+                                {res.letter ?? '-'}
+                              </span>
                             </td>
-                            <td className="py-2.5 px-3 text-right font-data-mono text-xs font-ut-bold">
+                            <td className="py-2.5 px-3 text-right font-data-mono text-xs font-ut-bold bg-[#FFFDF2] dark:bg-[#191506] text-[#7A5C00] dark:text-[#FFD100]">
                               {res.mutu !== null ? formatGpa(res.mutu) : '-'}
                             </td>
                             <td className="py-2.5 px-3 text-right">
@@ -904,8 +945,11 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
                   onChange={(e) => setUasSimType(e.target.value as CourseType)}
                   className="w-full px-3 py-2 text-sm bg-white dark:bg-[#141417] text-[#111827] dark:text-[#F3F4F6] border border-[#D6DAE2] dark:border-[#2C2C32] rounded-md"
                 >
-                  <option value="non-practical">Non-Praktik (30/70)</option>
-                  <option value="practical">Praktik (50/50)</option>
+                  {COURSE_TYPE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -1058,45 +1102,64 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
               )}
             </div>
 
-            <table className="w-full text-xs">
-              <thead className="bg-[#F5F6F8] dark:bg-[#141417] border-b border-[#D6DAE2] dark:border-[#242428] text-[#374151] dark:text-[#D1D5DB]">
-                <tr>
-                  <th className="py-2 px-3 text-left">Target Huruf</th>
-                  <th className="py-2 px-3 text-right">Batas NA</th>
-                  <th className="py-2 px-3 text-right">
-                    UAS Min. Dibutuhkan
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
-                {LETTER_GRADE_ORDER.filter((l) => l !== 'E').map((l) => {
-                  const calc = calculateMinRequiredUas(
-                    uasSimTuton,
-                    l,
-                    uasSimType,
-                    uasSimDiff,
-                    refConfig
-                  );
-                  return (
-                    <tr key={l}>
-                      <td className="py-2 px-3 font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
-                        {l}
-                      </td>
-                      <td className="py-2 px-3 text-right font-data-mono">
-                        {calc.targetMinScore}
-                      </td>
-                      <td className="py-2 px-3 text-right font-data-mono font-ut-bold">
-                        {calc.alreadyMet
-                          ? '0.00'
-                          : calc.achievable
-                          ? formatScore(calc.requiredUas)
-                          : `Tidak tercapai (${formatScore(calc.requiredUas)})`}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="border border-[#D6DAE2] dark:border-[#242428] rounded-md overflow-hidden">
+              <table className="w-full text-xs">
+                <thead className="bg-[#0F3D8C] dark:bg-[#0D1E40] border-b-2 border-[#FFD100] text-white">
+                  <tr>
+                    <th className="py-2.5 px-3 text-left">Target Huruf</th>
+                    <th className="py-2.5 px-3 text-right">Batas NA</th>
+                    <th className="py-2.5 px-3 text-right">
+                      UAS Min. Dibutuhkan
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
+                  {LETTER_GRADE_ORDER.filter((l) => l !== 'E').map((l) => {
+                    const calc = calculateMinRequiredUas(
+                      uasSimTuton,
+                      l,
+                      uasSimType,
+                      uasSimDiff,
+                      refConfig
+                    );
+                    return (
+                      <tr
+                        key={l}
+                        className="odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116] hover:bg-[#EAF1FF] dark:hover:bg-[#152036]"
+                      >
+                        <td className="py-2 px-3">
+                          <span
+                            className={`inline-block min-w-[2rem] text-center px-2 py-0.5 rounded-sm font-ut-bold ${getLetterGradeBadgeClass(
+                              l
+                            )}`}
+                          >
+                            {l}
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 text-right font-data-mono text-[#374151] dark:text-[#D1D5DB]">
+                          {calc.targetMinScore}
+                        </td>
+                        <td
+                          className={`py-2 px-3 text-right font-data-mono font-ut-bold ${
+                            calc.alreadyMet
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : calc.achievable
+                              ? 'text-[#0F3D8C] dark:text-[#FFD100]'
+                              : 'text-red-700 dark:text-red-400'
+                          }`}
+                        >
+                          {calc.alreadyMet
+                            ? '0.00'
+                            : calc.achievable
+                            ? formatScore(calc.requiredUas)
+                            : `Tidak tercapai (${formatScore(calc.requiredUas)})`}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
       )}
@@ -1191,17 +1254,17 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
             </div>
             <div className="overflow-x-auto clean-scroll">
               <table className="w-full text-sm text-left">
-                <thead className="bg-[#F5F6F8] dark:bg-[#141417] text-xs font-ut-bold text-[#374151] dark:text-[#D1D5DB] border-b border-[#D6DAE2] dark:border-[#242428]">
+                <thead className="bg-[#0F3D8C] dark:bg-[#0D1E40] text-xs font-ut-bold text-white border-b-2 border-[#FFD100]">
                   <tr>
-                    <th className="py-2.5 px-4">Mata Kuliah</th>
-                    <th className="py-2.5 px-4 text-center">SKS</th>
-                    <th className="py-2.5 px-4 text-center">Nilai Awal</th>
-                    <th className="py-2.5 px-4 text-center">Simulasi Baru</th>
-                    <th className="py-2.5 px-4 text-right">Selisih Mutu</th>
-                    <th className="py-2.5 px-4 text-right">Aksi</th>
+                    <th className="py-3 px-4">Mata Kuliah</th>
+                    <th className="py-3 px-4 text-center">SKS</th>
+                    <th className="py-3 px-4 text-center">Nilai Awal</th>
+                    <th className="py-3 px-4 text-center">Simulasi Baru</th>
+                    <th className="py-3 px-4 text-right">Selisih Mutu</th>
+                    <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
+                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
                   {activeScenario.retakeSimulations.length === 0 ? (
                     <tr>
                       <td
@@ -1228,25 +1291,48 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
                       return (
                         <tr
                           key={item.id}
-                          className="hover:bg-[#F8FAFC] dark:hover:bg-[#141418]"
+                          className="odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116] hover:bg-[#EAF1FF] dark:hover:bg-[#152036] transition-colors"
                         >
                           <td className="py-2.5 px-4">
-                            <div className="font-data-mono text-xs text-[#0F3D8C] dark:text-[#7EB0FF]">
+                            <div className="font-data-mono text-xs font-ut-bold text-[#0F3D8C] dark:text-[#FFD100]">
                               {item.courseCode}
                             </div>
-                            <div className="text-sm">{item.courseName}</div>
+                            <div className="text-sm text-[#111827] dark:text-white">
+                              {item.courseName}
+                            </div>
                           </td>
-                          <td className="py-2.5 px-4 text-center font-tabular">
+                          <td className="py-2.5 px-4 text-center font-tabular font-ut-bold">
                             {item.sks}
                           </td>
                           <td className="py-2.5 px-4 text-center font-tabular">
-                            {item.originalGrade} ({formatGpa(item.originalPoint)}
-                            )
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded-sm text-xs font-ut-bold ${getLetterGradeBadgeClass(
+                                item.originalGrade
+                              )}`}
+                            >
+                              {item.originalGrade}
+                            </span>{' '}
+                            <span className="text-xs text-[#687385] dark:text-[#9CA3AF]">
+                              ({formatGpa(item.originalPoint)})
+                            </span>
                           </td>
-                          <td className="py-2.5 px-4 text-center font-tabular font-ut-bold text-[#0F3D8C] dark:text-[#FFD100]">
-                            {simRes.letter} ({formatGpa(newPoint)})
+                          <td className="py-2.5 px-4 text-center font-tabular">
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded-sm text-xs font-ut-bold ${getLetterGradeBadgeClass(
+                                simRes.letter
+                              )}`}
+                            >
+                              {simRes.letter}
+                            </span>{' '}
+                            <span className="text-xs font-ut-bold text-[#0F3D8C] dark:text-[#FFD100]">
+                              ({formatGpa(newPoint)})
+                            </span>
                           </td>
-                          <td className="py-2.5 px-4 text-right font-data-mono font-ut-bold">
+                          <td
+                            className={`py-2.5 px-4 text-right font-data-mono font-ut-bold ${getDeltaTextClass(
+                              deltaMutu
+                            )}`}
+                          >
                             {deltaMutu >= 0 ? '+' : ''}
                             {formatGpa(deltaMutu)}
                           </td>
@@ -1388,33 +1474,30 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
           </div>
           <div className="overflow-x-auto clean-scroll">
             <table className="w-full text-sm text-left">
-              <thead className="bg-[#F5F6F8] dark:bg-[#141417] text-xs font-ut-bold text-[#374151] dark:text-[#D1D5DB] border-b border-[#D6DAE2] dark:border-[#242428]">
+              <thead className="bg-[#0F3D8C] dark:bg-[#0D1E40] text-xs font-ut-bold text-white border-b-2 border-[#FFD100]">
                 <tr>
-                  <th className="py-2.5 px-4">Nama Skenario</th>
-                  <th className="py-2.5 px-4 text-right">MK Mendatang</th>
-                  <th className="py-2.5 px-4 text-right">
-                    Simulasi Mengulang
-                  </th>
-                  <th className="py-2.5 px-4 text-right">
-                    Total SKS Proyeksi
-                  </th>
-                  <th className="py-2.5 px-4 text-right">IPK Aktual</th>
-                  <th className="py-2.5 px-4 text-right">Proyeksi IPK</th>
-                  <th className="py-2.5 px-4 text-right">Selisih</th>
+                  <th className="py-3 px-4">Nama Skenario</th>
+                  <th className="py-3 px-4 text-right">MK Mendatang</th>
+                  <th className="py-3 px-4 text-right">Simulasi Mengulang</th>
+                  <th className="py-3 px-4 text-right">Total SKS Proyeksi</th>
+                  <th className="py-3 px-4 text-right">IPK Aktual</th>
+                  <th className="py-3 px-4 text-right">Proyeksi IPK</th>
+                  <th className="py-3 px-4 text-right">Selisih</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
+              <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
                 {scenarios.map((scn) => {
                   const m = computeScenarioMetrics(scn);
+                  const isActive = scn.id === activeScenario?.id;
                   return (
                     <tr
                       key={scn.id}
                       onClick={() => setActiveScenarioId(scn.id)}
-                      className={`cursor-pointer hover:bg-[#F8FAFC] dark:hover:bg-[#141418] ${
-                        scn.id === activeScenario?.id
-                          ? 'bg-[#EEF3FA]/50 dark:bg-[#11192A]/70'
-                          : ''
-                      }`}
+                      className={`cursor-pointer transition-colors ${
+                        isActive
+                          ? 'bg-[#FFF9DB]/70 dark:bg-[#1E1906]/70'
+                          : 'odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116]'
+                      } hover:bg-[#EAF1FF] dark:hover:bg-[#152036]`}
                     >
                       <td className="py-2.5 px-4 font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
                         {scn.name}
@@ -1425,16 +1508,20 @@ export const SimulasiAkademikView: React.FC<SimulasiAkademikViewProps> = ({
                       <td className="py-2.5 px-4 text-right font-tabular">
                         {scn.retakeSimulations.length} MK
                       </td>
-                      <td className="py-2.5 px-4 text-right font-tabular">
+                      <td className="py-2.5 px-4 text-right font-tabular font-ut-bold">
                         {m.projectedSks} SKS
                       </td>
                       <td className="py-2.5 px-4 text-right font-data-mono text-[#5A6577] dark:text-[#9CA3AF]">
                         {formatGpa(actualSummary.ipk)}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-data-mono font-ut-bold text-[#111827] dark:text-white">
+                      <td className="py-2.5 px-4 text-right font-data-mono font-ut-bold bg-[#EEF3FA]/60 dark:bg-[#101C36] text-[#0F3D8C] dark:text-[#7EB0FF]">
                         {formatGpa(m.projectedIpk)}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-data-mono font-ut-bold text-[#7A5C00] dark:text-[#FFD100]">
+                      <td
+                        className={`py-2.5 px-4 text-right font-data-mono font-ut-bold ${getDeltaTextClass(
+                          m.deltaIpk
+                        )}`}
+                      >
                         {m.deltaIpk >= 0 ? '+' : ''}
                         {formatGpa(m.deltaIpk)}
                       </td>

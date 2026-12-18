@@ -26,6 +26,10 @@ import {
   LETTER_GRADE_ORDER,
 } from '../utils/academicEngine';
 import {
+  getDeltaTextClass,
+  getLetterGradeBadgeClass,
+} from '../utils/gradeStyles';
+import {
   downloadKhsPdf,
   downloadTranskripPdf,
   UT_LOGO_URL,
@@ -101,17 +105,21 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
 
   const completedGrades = useMemo(
     () =>
-      grades.filter((g) => {
-        const res = computeCourseGrade(
-          g.tuton,
-          g.uas,
-          g.sks,
-          g.type,
-          g.difficulty,
-          refConfig
-        );
-        return res.isComplete;
-      }),
+      grades
+        .filter((g) => {
+          const res = computeCourseGrade(
+            g.tuton,
+            g.uas,
+            g.sks,
+            g.type,
+            g.difficulty,
+            refConfig
+          );
+          return res.isComplete;
+        })
+        .sort(
+          (a, b) => a.code.localeCompare(b.code) || a.semester - b.semester
+        ),
     [grades, refConfig]
   );
 
@@ -487,17 +495,17 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
             </div>
             <div className="overflow-x-auto clean-scroll">
               <table className="w-full text-sm text-left">
-                <thead className="bg-[#F5F6F8] dark:bg-[#141417] text-xs font-ut-bold text-[#374151] dark:text-[#D1D5DB] border-b border-[#D6DAE2] dark:border-[#242428]">
+                <thead className="bg-[#0F3D8C] dark:bg-[#0D1E40] text-xs font-ut-bold text-white border-b-2 border-[#FFD100]">
                   <tr>
-                    <th className="py-2.5 px-4">Semester</th>
-                    <th className="py-2.5 px-4 text-right">Total SKS</th>
-                    <th className="py-2.5 px-4 text-right">Total Mutu</th>
-                    <th className="py-2.5 px-4 text-right">IPS</th>
-                    <th className="py-2.5 px-4 text-right">SKS Kumulatif</th>
-                    <th className="py-2.5 px-4 text-right">IPK</th>
+                    <th className="py-3 px-4">Semester</th>
+                    <th className="py-3 px-4 text-right">Total SKS</th>
+                    <th className="py-3 px-4 text-right">Total Mutu</th>
+                    <th className="py-3 px-4 text-right">IPS</th>
+                    <th className="py-3 px-4 text-right">SKS Kumulatif</th>
+                    <th className="py-3 px-4 text-right">IPK</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
+                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
                   {semesterOptions.map((sem) => {
                     const found = officialCalculated.semesters.find(
                       (s) => s.semester === sem
@@ -505,24 +513,32 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                     return (
                       <tr
                         key={sem}
-                        className="hover:bg-[#F8FAFC] dark:hover:bg-[#141418]"
+                        className="odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116] hover:bg-[#EAF1FF] dark:hover:bg-[#152036] transition-colors"
                       >
-                        <td className="py-2.5 px-4 font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
-                          Semester {sem}
+                        <td className="py-2.5 px-4">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-sm text-xs font-ut-bold ${
+                              found
+                                ? 'bg-[#EEF3FA] dark:bg-[#13223E] text-[#0F3D8C] dark:text-[#7EB0FF]'
+                                : 'bg-[#F3F4F6] dark:bg-[#18181D] text-[#687385] dark:text-[#9CA3AF]'
+                            }`}
+                          >
+                            Semester {sem}
+                          </span>
                         </td>
-                        <td className="py-2.5 px-4 text-right font-tabular">
+                        <td className="py-2.5 px-4 text-right font-tabular font-ut-bold text-[#111827] dark:text-white">
                           {found ? found.totalSks : '—'}
                         </td>
-                        <td className="py-2.5 px-4 text-right font-tabular">
+                        <td className="py-2.5 px-4 text-right font-tabular text-[#374151] dark:text-[#D1D5DB]">
                           {found ? formatGpa(found.totalMutu) : '—'}
                         </td>
-                        <td className="py-2.5 px-4 text-right font-tabular font-ut-bold text-[#7A5C00] dark:text-[#FFD100]">
+                        <td className="py-2.5 px-4 text-right font-tabular font-ut-bold bg-[#FFFDF2] dark:bg-[#191506] text-[#7A5C00] dark:text-[#FFD100]">
                           {found ? formatGpa(found.ips) : '—'}
                         </td>
-                        <td className="py-2.5 px-4 text-right font-tabular">
+                        <td className="py-2.5 px-4 text-right font-tabular text-[#374151] dark:text-[#D1D5DB]">
                           {found ? found.cumulativeSks : '—'}
                         </td>
-                        <td className="py-2.5 px-4 text-right font-tabular font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
+                        <td className="py-2.5 px-4 text-right font-tabular font-ut-bold bg-[#EEF3FA]/60 dark:bg-[#101C36] text-[#0F3D8C] dark:text-[#7EB0FF]">
                           {found ? formatGpa(found.ipk) : '—'}
                         </td>
                       </tr>
@@ -716,19 +732,19 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
             </div>
             <div className="overflow-x-auto clean-scroll">
               <table className="w-full text-sm text-left">
-                <thead className="bg-[#F5F6F8] dark:bg-[#141417] text-xs font-ut-bold text-[#374151] dark:text-[#D1D5DB] border-b border-[#D6DAE2] dark:border-[#242428]">
+                <thead className="bg-[#0F3D8C] dark:bg-[#0D1E40] text-xs font-ut-bold text-white border-b-2 border-[#FFD100]">
                   <tr>
-                    <th className="py-2.5 px-4">Semester</th>
-                    <th className="py-2.5 px-4">Sumber / MK</th>
-                    <th className="py-2.5 px-4 text-right">SKS Resmi</th>
-                    <th className="py-2.5 px-4 text-right">IPS Resmi</th>
-                    <th className="py-2.5 px-4 text-right">IPK Resmi</th>
-                    <th className="py-2.5 px-4 text-right">IPS Hitungan</th>
-                    <th className="py-2.5 px-4 text-right">IPK Hitungan</th>
-                    <th className="py-2.5 px-4 text-right">Aksi</th>
+                    <th className="py-3 px-4">Semester</th>
+                    <th className="py-3 px-4">Sumber / MK</th>
+                    <th className="py-3 px-4 text-right">SKS Resmi</th>
+                    <th className="py-3 px-4 text-right">IPS Resmi</th>
+                    <th className="py-3 px-4 text-right">IPK Resmi</th>
+                    <th className="py-3 px-4 text-right">IPS Hitungan</th>
+                    <th className="py-3 px-4 text-right">IPK Hitungan</th>
+                    <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
+                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
                   {lkamRecords.length === 0 ? (
                     <tr>
                       <td
@@ -748,10 +764,12 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                         return (
                           <tr
                             key={rec.id}
-                            className="hover:bg-[#F8FAFC] dark:hover:bg-[#141418]"
+                            className="odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116] hover:bg-[#EAF1FF] dark:hover:bg-[#152036] transition-colors"
                           >
-                            <td className="py-2.5 px-4 font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
-                              Smt {rec.semester}
+                            <td className="py-2.5 px-4">
+                              <span className="inline-block px-2 py-0.5 rounded-sm bg-[#EEF3FA] dark:bg-[#13223E] text-xs font-tabular font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
+                                Smt {rec.semester}
+                              </span>
                             </td>
                             <td className="py-2.5 px-4 text-xs">
                               <div className="font-ut-bold text-[#111827] dark:text-white">
@@ -767,13 +785,13 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                                 </div>
                               )}
                             </td>
-                            <td className="py-2.5 px-4 text-right font-tabular">
+                            <td className="py-2.5 px-4 text-right font-tabular font-ut-bold text-[#111827] dark:text-white">
                               {rec.officialSks}
                             </td>
-                            <td className="py-2.5 px-4 text-right font-data-mono font-ut-bold text-[#111827] dark:text-white">
+                            <td className="py-2.5 px-4 text-right font-data-mono font-ut-bold bg-[#FFFDF2] dark:bg-[#191506] text-[#7A5C00] dark:text-[#FFD100]">
                               {formatGpa(rec.officialIps)}
                             </td>
-                            <td className="py-2.5 px-4 text-right font-data-mono font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
+                            <td className="py-2.5 px-4 text-right font-data-mono font-ut-bold bg-[#EEF3FA]/60 dark:bg-[#101C36] text-[#0F3D8C] dark:text-[#7EB0FF]">
                               {formatGpa(rec.officialIpk)}
                             </td>
                             <td className="py-2.5 px-4 text-right font-data-mono text-[#5A6577] dark:text-[#9CA3AF]">
@@ -1008,17 +1026,17 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
             </div>
             <div className="overflow-x-auto clean-scroll">
               <table className="w-full text-sm text-left">
-                <thead className="bg-[#F5F6F8] dark:bg-[#141417] text-xs font-ut-bold text-[#374151] dark:text-[#D1D5DB] border-b border-[#D6DAE2] dark:border-[#242428]">
+                <thead className="bg-[#0F3D8C] dark:bg-[#0D1E40] text-xs font-ut-bold text-white border-b-2 border-[#FFD100]">
                   <tr>
-                    <th className="py-2.5 px-4">Kode &amp; Nama MK</th>
-                    <th className="py-2.5 px-4 text-center">SKS</th>
-                    <th className="py-2.5 px-4 text-center">Nilai Lama</th>
-                    <th className="py-2.5 px-4 text-center">Nilai Baru</th>
-                    <th className="py-2.5 px-4 text-right">Selisih Mutu</th>
-                    <th className="py-2.5 px-4 text-right">Aksi</th>
+                    <th className="py-3 px-4">Kode &amp; Nama MK</th>
+                    <th className="py-3 px-4 text-center">SKS</th>
+                    <th className="py-3 px-4 text-center">Nilai Lama</th>
+                    <th className="py-3 px-4 text-center">Nilai Baru</th>
+                    <th className="py-3 px-4 text-right">Selisih Mutu</th>
+                    <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
+                <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
                   {retakes.length === 0 ? (
                     <tr>
                       <td
@@ -1035,37 +1053,53 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                       return (
                         <tr
                           key={rtk.id}
-                          className="hover:bg-[#F8FAFC] dark:hover:bg-[#141418]"
+                          className="odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116] hover:bg-[#EAF1FF] dark:hover:bg-[#152036] transition-colors"
                         >
                           <td className="py-2.5 px-4">
-                            <div className="font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF] text-xs font-data-mono">
+                            <div className="font-ut-bold text-[#0F3D8C] dark:text-[#FFD100] text-xs font-data-mono">
                               {rtk.courseCode}
                             </div>
-                            <div className="text-sm">{rtk.courseName}</div>
+                            <div className="text-sm text-[#111827] dark:text-white">
+                              {rtk.courseName}
+                            </div>
                             <div className="text-xs text-[#687385] dark:text-[#9CA3AF]">
                               Smt {rtk.semesterOriginal} → Smt{' '}
                               {rtk.semesterRetake}
                               {rtk.note ? ` · ${rtk.note}` : ''}
                             </div>
                           </td>
-                          <td className="py-2.5 px-4 text-center font-tabular">
+                          <td className="py-2.5 px-4 text-center font-tabular font-ut-bold">
                             {rtk.sks}
                           </td>
                           <td className="py-2.5 px-4 text-center font-tabular">
-                            <span className="font-ut-bold">
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded-sm text-xs font-ut-bold ${getLetterGradeBadgeClass(
+                                rtk.originalGrade
+                              )}`}
+                            >
                               {rtk.originalGrade}
                             </span>{' '}
                             <span className="text-xs text-[#687385] dark:text-[#9CA3AF]">
                               ({formatGpa(rtk.originalPoint)})
                             </span>
                           </td>
-                          <td className="py-2.5 px-4 text-center font-tabular text-[#0F3D8C] dark:text-[#FFD100]">
-                            <span className="font-ut-bold">{rtk.newGrade}</span>{' '}
-                            <span className="text-xs">
+                          <td className="py-2.5 px-4 text-center font-tabular">
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded-sm text-xs font-ut-bold ${getLetterGradeBadgeClass(
+                                rtk.newGrade
+                              )}`}
+                            >
+                              {rtk.newGrade}
+                            </span>{' '}
+                            <span className="text-xs font-ut-bold text-[#0F3D8C] dark:text-[#FFD100]">
                               ({formatGpa(rtk.newPoint)})
                             </span>
                           </td>
-                          <td className="py-2.5 px-4 text-right font-data-mono font-ut-bold">
+                          <td
+                            className={`py-2.5 px-4 text-right font-data-mono font-ut-bold ${getDeltaTextClass(
+                              deltaMutu
+                            )}`}
+                          >
                             {deltaMutu >= 0 ? '+' : ''}
                             {formatGpa(deltaMutu)}
                           </td>
@@ -1154,6 +1188,10 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                           ? `Rekapitulasi Hasil Studi Semester ${selectedKhsSemester}`
                           : 'Daftar Prestasi Akademik Kumulatif Mahasiswa'}
                       </p>
+                      <p className="text-[11px] font-ut-bold text-[#0F3D8C] mt-0.5">
+                        Program Sistem Paket Semester Non Tatap Muka (SIPAS
+                        NON-TTM)
+                      </p>
                     </div>
                   </div>
 
@@ -1223,11 +1261,6 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                           <th className="py-2 px-2 border border-[#0F3D8C] text-center">
                             SKS
                           </th>
-                          {pdfPreviewMode === 'khs' && (
-                            <th className="py-2 px-2 border border-[#0F3D8C] text-right">
-                              NA
-                            </th>
-                          )}
                           <th className="py-2 px-2 border border-[#0F3D8C] text-center">
                             Nilai
                           </th>
@@ -1246,7 +1279,7 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                         ).length === 0 ? (
                           <tr>
                             <td
-                              colSpan={8}
+                              colSpan={pdfPreviewMode === 'khs' ? 7 : 8}
                               className="py-6 px-3 text-center text-[#687385]"
                             >
                               Belum ada data nilai untuk dicetak.
@@ -1278,11 +1311,6 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                               <td className="py-1.5 px-2 border border-[#D6DAE2] text-center font-tabular">
                                 {item.record.sks}
                               </td>
-                              {pdfPreviewMode === 'khs' && (
-                                <td className="py-1.5 px-2 border border-[#D6DAE2] text-right font-data-mono">
-                                  {formatScore(item.na)}
-                                </td>
-                              )}
                               <td className="py-1.5 px-2 border border-[#D6DAE2] text-center font-ut-bold">
                                 {item.letter}
                               </td>
@@ -1316,7 +1344,7 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                               : officialCalculated.totalSks}
                           </td>
                           <td
-                            colSpan={pdfPreviewMode === 'khs' ? 3 : 2}
+                            colSpan={2}
                             className="py-2 px-2 border border-[#D6DAE2]"
                           />
                           <td className="py-2 px-2 border border-[#D6DAE2] text-right font-data-mono">
@@ -1356,6 +1384,29 @@ export const RekapIpsIpkView: React.FC<RekapIpsIpkViewProps> = ({
                       </p>
                     </div>
                   </div>
+                </div>
+
+                {/* Decorative 3-Color UT Wave Footer */}
+                <div className="w-full leading-none pt-1">
+                  <svg
+                    viewBox="0 0 1200 110"
+                    preserveAspectRatio="none"
+                    className="w-full h-14 block"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M0,44 C260,8 480,76 760,42 C960,18 1090,48 1200,32 L1200,110 L0,110 Z"
+                      fill="#D6DAE2"
+                    />
+                    <path
+                      d="M0,64 C220,30 470,92 780,58 C970,36 1100,66 1200,52 L1200,110 L0,110 Z"
+                      fill="#FFD100"
+                    />
+                    <path
+                      d="M0,80 C280,52 540,104 860,72 C1020,56 1120,82 1200,72 L1200,110 L0,110 Z"
+                      fill="#0F3D8C"
+                    />
+                  </svg>
                 </div>
               </div>
             </div>

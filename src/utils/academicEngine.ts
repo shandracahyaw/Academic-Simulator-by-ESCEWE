@@ -55,8 +55,21 @@ export const DEFAULT_REFERENCE_CONFIG: ReferenceConfig = {
   weightings: {
     'non-practical': { tutonWeight: 30, uasWeight: 70 },
     practical: { tutonWeight: 50, uasWeight: 50 },
+    'no-uas': { tutonWeight: 100, uasWeight: 0 },
+    tap: { tutonWeight: 30, uasWeight: 70 },
   },
 };
+
+export const COURSE_TYPE_OPTIONS: {
+  value: CourseType;
+  label: string;
+  shortLabel: string;
+}[] = [
+  { value: 'non-practical', label: 'Non-BPro', shortLabel: 'Non-BPro' },
+  { value: 'practical', label: 'BPro', shortLabel: 'BPro' },
+  { value: 'no-uas', label: 'Tanpa UAS', shortLabel: 'Tanpa UAS' },
+  { value: 'tap', label: 'TAP (Tugas Akhir Program)', shortLabel: 'TAP' },
+];
 
 export const LETTER_GRADE_ORDER: LetterGrade[] = [
   'A',
@@ -155,7 +168,16 @@ export function computeCourseGrade(
       error: 'SKS harus lebih besar dari 0.',
     };
   }
-  if (tuton === null || tuton === undefined || uas === null || uas === undefined) {
+
+  const weights =
+    ref.weightings[type] ?? DEFAULT_REFERENCE_CONFIG.weightings[type];
+  const requiresUas = type !== 'no-uas' && (weights?.uasWeight ?? 0) > 0;
+
+  if (
+    tuton === null ||
+    tuton === undefined ||
+    (requiresUas && (uas === null || uas === undefined))
+  ) {
     return {
       isComplete: false,
       na: null,
@@ -164,7 +186,18 @@ export function computeCourseGrade(
       mutu: null,
     };
   }
-  if (!isValidScore(tuton) || !isValidScore(uas)) {
+
+  const effectiveUas = requiresUas
+    ? (uas as number)
+    : uas !== null && uas !== undefined
+    ? uas
+    : 0;
+
+  if (
+    !isValidScore(tuton) ||
+    (requiresUas && !isValidScore(uas)) ||
+    (!requiresUas && uas !== null && uas !== undefined && !isValidScore(uas))
+  ) {
     return {
       isComplete: false,
       na: null,
@@ -175,7 +208,7 @@ export function computeCourseGrade(
     };
   }
 
-  const na = calculateNA(tuton, uas, type, ref);
+  const na = calculateNA(tuton, effectiveUas, type, ref);
   const letter = convertNaToLetter(na, difficulty, ref);
   const point = convertLetterToPoint(letter, ref);
   const mutu = sks * point;
@@ -286,6 +319,12 @@ export function computeAcademicSummary(
       isRetakeAdjusted,
     });
   }
+
+  effectiveItems.sort(
+    (a, b) =>
+      a.record.code.localeCompare(b.record.code) ||
+      a.record.semester - b.record.semester
+  );
 
   const bySemester = new Map<number, EffectiveGradeItem[]>();
   for (const item of effectiveItems) {
@@ -456,7 +495,18 @@ export function runGradeBoundaryTests(
 }
 
 export function getCourseTypeLabel(type: CourseType): string {
-  return type === 'practical' ? 'Praktik' : 'Non-Praktik';
+  switch (type) {
+    case 'non-practical':
+      return 'Non-BPro';
+    case 'practical':
+      return 'BPro';
+    case 'no-uas':
+      return 'Tanpa UAS';
+    case 'tap':
+      return 'TAP (Tugas Akhir Program)';
+    default:
+      return 'Non-BPro';
+  }
 }
 
 export function getDifficultyLabel(diff: Difficulty): string {

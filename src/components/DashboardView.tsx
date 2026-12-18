@@ -738,18 +738,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
         <div className="overflow-x-auto clean-scroll">
           <table className="w-full text-sm text-left">
-            <thead className="bg-[#F5F6F8] dark:bg-[#141417] text-xs font-ut-bold text-[#374151] dark:text-[#D1D5DB] border-b border-[#D6DAE2] dark:border-[#242428]">
+            <thead className="bg-[#0F3D8C] dark:bg-[#0D1E40] text-xs font-ut-bold text-white border-b-2 border-[#FFD100]">
               <tr>
-                <th className="py-2.5 px-4">Semester</th>
-                <th className="py-2.5 px-4 text-right">Jumlah MK</th>
-                <th className="py-2.5 px-4 text-right">SKS Semester</th>
-                <th className="py-2.5 px-4 text-right">Mutu Semester</th>
-                <th className="py-2.5 px-4 text-right">IPS</th>
-                <th className="py-2.5 px-4 text-right">SKS Kumulatif</th>
-                <th className="py-2.5 px-4 text-right">IPK Kumulatif</th>
+                <th className="py-3 px-4">Semester</th>
+                <th className="py-3 px-4 text-right">Jumlah MK</th>
+                <th className="py-3 px-4 text-right">SKS Semester</th>
+                <th className="py-3 px-4 text-right">Mutu Semester</th>
+                <th className="py-3 px-4 text-right">IPS</th>
+                <th className="py-3 px-4 text-right">SKS Kumulatif</th>
+                <th className="py-3 px-4 text-right">IPK Kumulatif</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#242428]">
+            <tbody className="divide-y divide-[#E6E8EC] dark:divide-[#202026]">
               {actualSummary.semesters.length === 0 ? (
                 <tr>
                   <td
@@ -763,33 +763,62 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 actualSummary.semesters.map((row) => (
                   <tr
                     key={row.semester}
-                    className="hover:bg-[#F8FAFC] dark:hover:bg-[#141418]"
+                    className="odd:bg-white even:bg-[#F7F9FC] dark:odd:bg-[#0B0B0C] dark:even:bg-[#111116] hover:bg-[#EAF1FF] dark:hover:bg-[#152036] transition-colors"
                   >
-                    <td className="py-2.5 px-4 font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
-                      Semester {row.semester}
+                    <td className="py-2.5 px-4">
+                      <span className="inline-block px-2 py-0.5 rounded-sm bg-[#EEF3FA] dark:bg-[#13223E] text-xs font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
+                        Semester {row.semester}
+                      </span>
                     </td>
-                    <td className="py-2.5 px-4 text-right font-tabular">
+                    <td className="py-2.5 px-4 text-right font-tabular text-[#374151] dark:text-[#D1D5DB]">
                       {row.courseCount}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-tabular">
+                    <td className="py-2.5 px-4 text-right font-tabular font-ut-bold text-[#111827] dark:text-white">
                       {row.totalSks}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-tabular">
+                    <td className="py-2.5 px-4 text-right font-tabular text-[#374151] dark:text-[#D1D5DB]">
                       {formatGpa(row.totalMutu)}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-tabular font-ut-bold text-[#7A5C00] dark:text-[#FFD100]">
+                    <td className="py-2.5 px-4 text-right font-tabular font-ut-bold bg-[#FFFDF2] dark:bg-[#191506] text-[#7A5C00] dark:text-[#FFD100]">
                       {formatGpa(row.ips)}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-tabular">
+                    <td className="py-2.5 px-4 text-right font-tabular text-[#374151] dark:text-[#D1D5DB]">
                       {row.cumulativeSks}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-tabular font-ut-bold text-[#0F3D8C] dark:text-[#7EB0FF]">
+                    <td className="py-2.5 px-4 text-right font-tabular font-ut-bold bg-[#EEF3FA]/60 dark:bg-[#101C36] text-[#0F3D8C] dark:text-[#7EB0FF]">
                       {formatGpa(row.ipk)}
                     </td>
                   </tr>
                 ))
               )}
             </tbody>
+            {actualSummary.semesters.length > 0 && (
+              <tfoot className="bg-[#EEF3FA] dark:bg-[#101829] border-t-2 border-[#C5D4EC] dark:border-[#253B63] text-xs font-ut-bold">
+                <tr>
+                  <td className="py-2.5 px-4 text-[#0F3D8C] dark:text-[#7EB0FF]">
+                    Total Kumulatif
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-tabular text-[#111827] dark:text-white">
+                    {actualSummary.completedCourseCount}
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-tabular text-[#111827] dark:text-white">
+                    {actualSummary.totalSks}
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-tabular text-[#111827] dark:text-white">
+                    {formatGpa(actualSummary.totalMutu)}
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-tabular text-[#7A5C00] dark:text-[#FFD100]">
+                    {formatGpa(actualSummary.latestIps)}
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-tabular text-[#111827] dark:text-white">
+                    {actualSummary.totalSks}
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-tabular text-[#0F3D8C] dark:text-[#FFD100]">
+                    {formatGpa(actualSummary.ipk)}
+                  </td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       </section>

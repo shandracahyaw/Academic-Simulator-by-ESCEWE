@@ -1,4 +1,4 @@
-export type CourseType = 'non-practical' | 'practical';
+export type CourseType = 'non-practical' | 'practical' | 'no-uas' | 'tap';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type CourseStatus = 'planned' | 'in-progress' | 'completed' | 'repeated';
 export type LetterGrade = 'A' | 'A-' | 'B' | 'B-' | 'C' | 'C-' | 'D' | 'E';
